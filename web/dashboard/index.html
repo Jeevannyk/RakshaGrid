@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RakshaGrid - Coordinator</title>
+  <link rel="stylesheet" href="/web/vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="strip">
+    <strong class="brand">RakshaGrid</strong>
+    <span class="chip" id="chip-net" title="This hub never needs the internet">Internet: not needed</span>
+    <span class="chip" id="chip-gw">SMS gateway: ...</span>
+    <span class="chip" id="chip-backend">Backend: ...</span>
+    <span class="chip" id="chip-last">Last real SMS: none</span>
+    <span class="chip" id="chip-quota" title="Real SMS parts sent in the last 24 hours versus the hub's hard limit">SMS used: ...</span>
+    <span class="chip" id="chip-map">Map: ...</span>
+    <span class="spacer"></span>
+    <button id="btn-backend" type="button">Switch backend</button>
+  </header>
+
+  <main>
+    <section id="map-wrap">
+      <div id="map"></div>
+      <div id="map-tools">
+        <button id="btn-india" type="button">India</button>
+        <button id="btn-wards" type="button">Wards</button>
+      </div>
+      <div id="legend">
+        <span><i class="dot" style="background:#c0392b"></i>bedridden</span>
+        <span><i class="dot" style="background:#e67e22"></i>other vulnerability</span>
+        <span><i class="dot" style="background:#2c7be5"></i>no flag</span>
+        <span><i class="dot vol"></i>volunteer</span>
+        <span><i class="dot ring"></i>real phone</span>
+      </div>
+    </section>
+
+    <aside id="side">
+      <h2>Message log</h2>
+      <ul id="log"></ul>
+
+      <h2>Send a test SMS</h2>
+      <form id="form-send">
+        <input id="send-to" placeholder="Phone number" required>
+        <input id="send-text" placeholder="Message" required>
+        <button type="submit">Send</button>
+      </form>
+
+      <h2>Virtual handset reply</h2>
+      <form id="form-sim">
+        <input id="sim-from" placeholder="Number (e.g. +910000000005)" required>
+        <input id="sim-text" placeholder="1 / 2 / 3 / HELP" required>
+        <button type="submit">Reply</button>
+      </form>
+      <p id="form-msg" role="status"></p>
+    </aside>
+  </main>
+
+  <script src="/web/vendor/maplibre/maplibre-gl.js"></script>
+  <script src="/web/vendor/pmtiles/pmtiles.js"></script>
+  <script src="/web/vendor/basemaps/basemaps.js"></script>
+  <script src="map.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

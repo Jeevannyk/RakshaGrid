@@ -1,0 +1,139 @@
+/* Offline map: MapLibre GL draws vector tiles read from the local India .pmtiles file (no internet).
+   Labels, roads and place names come from the tiles; fonts and icons are local copies in web/vendor/assets. */
+const RakshaMap = (() => {
+  const origin = location.origin;
+  let map = null;
+  let ready = false;
+  let pending = null;
+  let households = [], volunteers = [];
+
+  function buildStyle() {
+    const flavor = basemaps.namedFlavor("light");
+    return {
+      version: 8,
+      glyphs: origin + "/web/vendor/assets/fonts/{fontstack}/{range}.pbf",
+      sprite: origin + "/web/vendor/assets/sprites/light",
+      sources: {
+        protomaps: {
+          type: "vector",
+          url: "pmtiles://" + origin + "/tiles/india.pmtiles",
+          attribution: "&copy; OpenStreetMap contributors &middot; Protomaps",
+        },
+      },
+      layers: basemaps.layers("protomaps", flavor, { lang: "en" }),
+    };
+  }
+
+  const featureCollection = (items, props) => ({
+    type: "FeatureCollection",
+    features: items.map((it) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: it.coords },
+      properties: props(it.row),
+    })),
+  });
+
+  function hhFeatures() {
+    return featureCollection(
+      households.map((h) => ({ coords: [h.lon, h.lat], row: h })),
+      (h) => ({
+        id: h.id, name: h.name, ward: h.ward_id, status: h.status, age: h.age || "",
+        flags: h.vulnerability_flags.join(", "),
+        severity: h.vulnerability_flags.includes("bedridden") ? 2 : h.vulnerability_flags.length ? 1 : 0,
+        real: h.is_simulated ? 0 : 1,
+      }),
+    );
+  }
+
+  function volFeatures() {
+    return featureCollection(
+      volunteers.map((v) => ({ coords: [v.base_lon, v.base_lat], row: v })),
+      (v) => ({ id: v.id, name: v.name, available: v.available, real: v.is_simulated ? 0 : 1 }),
+    );
+  }
+
+  function addLayers() {
+    map.addSource("households", { type: "geojson", data: hhFeatures() });
+    map.addSource("volunteers", { type: "geojson", data: volFeatures() });
+
+    map.addLayer({
+      id: "households", type: "circle", source: "households",
+      paint: {
+        "circle-color": ["match", ["get", "severity"], 2, "#c0392b", 1, "#e67e22", "#2c7be5"],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3, 13, 6, 17, 10],
+        "circle-stroke-color": ["case", ["==", ["get", "real"], 1], "#111111", "#ffffff"],
+        "circle-stroke-width": ["case", ["==", ["get", "real"], 1], 3, 1.5],
+      },
+    });
+    map.addLayer({
+      id: "households-label", type: "symbol", source: "households", minzoom: 14.5,
+      layout: {
+        "text-field": ["get", "name"], "text-font": ["Noto Sans Medium"], "text-size": 12,
+        "text-offset": [0, 1.2], "text-anchor": "top", "text-optional": true,
+      },
+      paint: { "text-color": "#1c2330", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+    });
+    map.addLayer({
+      id: "volunteers", type: "circle", source: "volunteers",
+      paint: {
+        "circle-color": "#1e8e3e",
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 5, 13, 9, 17, 13],
+        "circle-stroke-color": ["case", ["==", ["get", "real"], 1], "#111111", "#ffffff"],
+        "circle-stroke-width": ["case", ["==", ["get", "real"], 1], 3, 2],
+      },
+    });
+
+    for (const layer of ["households", "volunteers"]) {
+      map.on("click", layer, (e) => showPopup(e.lngLat, e.features[0].properties, layer));
+      map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
+    }
+    ready = true;
+    if (pending) { const p = pending; pending = null; p(); }
+  }
+
+  function showPopup(lngLat, p, layer) {
+    const box = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = `${p.name} (${p.id})`;
+    const line = document.createElement("div");
+    line.textContent = layer === "volunteers"
+      ? `Volunteer${p.real ? " - real phone" : " - simulated"}`
+      : `${p.ward}${p.age ? ", age " + p.age : ""}${p.flags ? " - " + p.flags : ""}${p.real ? " - real phone" : ""}`;
+    box.append(title, line);
+    new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+  }
+
+  function init(onError) {
+    maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
+    map = new maplibregl.Map({
+      container: "map", style: buildStyle(), center: [82.5, 22.5], zoom: 3.6, maxZoom: 19,
+      attributionControl: { compact: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
+    map.on("load", addLayers);
+    map.on("error", (e) => onError && onError(e.error ? e.error.message : "map error"));
+  }
+
+  function setData(h, v) {
+    households = h; volunteers = v;
+    if (!ready) return;
+    map.getSource("households").setData(hhFeatures());
+    map.getSource("volunteers").setData(volFeatures());
+  }
+
+  function showIndia() { map.flyTo({ center: [82.5, 22.5], zoom: 3.6, duration: 1500 }); }
+
+  function showWards() {
+    const run = () => {
+      const pts = households.map((h) => [h.lon, h.lat]).concat(volunteers.map((v) => [v.base_lon, v.base_lat]));
+      if (!pts.length) return;
+      const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
+      map.fitBounds(b, { padding: 60, maxZoom: 14, duration: 2500 });
+    };
+    ready ? run() : (pending = run);
+  }
+
+  return { init, setData, showIndia, showWards };
+})();

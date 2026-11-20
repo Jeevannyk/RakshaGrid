@@ -1,0 +1,45 @@
+"""RakshaGrid hub. Run from the backend folder:  python -m uvicorn app.main:app --port 8000"""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+from .api.routes import router
+from .config import Settings, load_settings
+from .db.database import connect, init_schema, set_config
+from .db.seed import seed_if_empty, sync_real_phones
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        conn = connect(settings.db_path)
+        try:
+            init_schema(conn)
+            seed_if_empty(conn, settings)
+            sync_real_phones(conn, settings)
+            # local.json is the boss at every start: edit the line, restart, done.
+            # The dashboard button still flips it for the running session only.
+            set_config(conn, "sms_backend", settings.sms_backend)
+        finally:
+            conn.close()
+        yield
+
+    app = FastAPI(title="RakshaGrid hub", lifespan=lifespan)
+    app.state.settings = settings
+    app.include_router(router)
+
+    if settings.web_dir.exists():
+        app.mount("/web", StaticFiles(directory=settings.web_dir, html=True), name="web")
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/web/dashboard/index.html")
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "V-01",
+    "name": "Ananya Shetty",
+    "phone": "+910000020001",
+    "base_lat": 12.806,
+    "base_lon": 74.844
+  },
+  {
+    "id": "V-02",
+    "name": "Rohan D'Souza",
+    "phone": "+910000020002",
+    "base_lat": 12.8562,
+    "base_lon": 74.8398,
+    "real_slot": true
+  },
+  {
+    "id": "V-03",
+    "name": "Karthik Poojary",
+    "phone": "+910000020003",
+    "base_lat": 12.924,
+    "base_lon": 74.834
+  },
+  {
+    "id": "V-04",
+    "name": "Ayesha Banu",
+    "phone": "+910000020004",
+    "base_lat": 12.845,
+    "base_lon": 74.826
+  },
+  {
+    "id": "V-05",
+    "name": "Deepak Rai",
+    "phone": "+910000020005",
+    "base_lat": 12.861,
+    "base_lon": 74.848
+  }
+]

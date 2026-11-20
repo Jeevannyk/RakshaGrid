@@ -1,0 +1,12 @@
+{
+  "sms_backend": "gateway",
+  "gateway_url": "http://127.0.0.1:18080",
+  "gateway_username": "<from the gateway app's Home tab>",
+  "gateway_password": "<from the gateway app's Home tab>",
+  "gateway_signing_key": "",
+  "webhook_url": "http://127.0.0.1:9876/webhook/gateway",
+  "real_phones": {
+    "H-014": "+91XXXXXXXXXX",
+    "V-02": "+91XXXXXXXXXX"
+  }
+}

@@ -1,0 +1,615 @@
+[
+  {
+    "id": "H-001",
+    "ward_id": "W7",
+    "name": "Ibrahim Pinto",
+    "age": 68,
+    "address_text": "Door 8-15, School Lane",
+    "landmark": "near the church",
+    "lat": 12.854084,
+    "lon": 74.84063,
+    "phone": "+910000000001",
+    "language": "English",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Padma Salian",
+    "buddy_phone": "+910000010001"
+  },
+  {
+    "id": "H-002",
+    "ward_id": "W7",
+    "name": "Fathima Shetty",
+    "age": 72,
+    "address_text": "Door 8-59, Church Lane",
+    "landmark": "opp. bus stop",
+    "lat": 12.855622,
+    "lon": 74.833246,
+    "phone": "+910000000002",
+    "language": "English",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Cecilia Pinto",
+    "buddy_phone": "+910000010002"
+  },
+  {
+    "id": "H-003",
+    "ward_id": "W7",
+    "name": "Padma Poojary",
+    "age": 59,
+    "address_text": "Door 9-50, Church Lane",
+    "landmark": "near the community hall",
+    "lat": 12.852388,
+    "lon": 74.839779,
+    "phone": "+910000000003",
+    "language": "Kannada",
+    "vulnerability_flags": [],
+    "buddy_name": null,
+    "buddy_phone": null
+  },
+  {
+    "id": "H-004",
+    "ward_id": "W7",
+    "name": "Hamza Pinto",
+    "age": 80,
+    "address_text": "Door 1-22, 2nd Cross",
+    "landmark": "near the church",
+    "lat": 12.85336,
+    "lon": 74.838713,
+    "phone": "+910000000004",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Vinay Salian",
+    "buddy_phone": "+910000010004"
+  },
+  {
+    "id": "H-005",
+    "ward_id": "W7",
+    "name": "Ramesh Kotian",
+    "age": 71,
+    "address_text": "Door 1-63, Main Road",
+    "landmark": "behind the ration shop",
+    "lat": 12.849599,
+    "lon": 74.835818,
+    "phone": "+910000000005",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Fathima Moily",
+    "buddy_phone": "+910000010005"
+  },
+  {
+    "id": "H-006",
+    "ward_id": "W7",
+    "name": "Narayana Saldanha",
+    "age": 87,
+    "address_text": "Door 9-70, Market Road",
+    "landmark": "near Ganesh temple",
+    "lat": 12.856732,
+    "lon": 74.834215,
+    "phone": "+910000000006",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Vinay Amin",
+    "buddy_phone": "+910000010006"
+  },
+  {
+    "id": "H-007",
+    "ward_id": "W7",
+    "name": "Pushpa Poojary",
+    "age": 73,
+    "address_text": "Door 7-16, Bund Road",
+    "landmark": "near the river bund",
+    "lat": 12.850311,
+    "lon": 74.835334,
+    "phone": "+910000000007",
+    "language": "English",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Sunanda Shetty",
+    "buddy_phone": "+910000010007"
+  },
+  {
+    "id": "H-008",
+    "ward_id": "W7",
+    "name": "Savitha Shetty",
+    "age": 64,
+    "address_text": "Door 8-51, School Lane",
+    "landmark": "near the river bund",
+    "lat": 12.849232,
+    "lon": 74.833887,
+    "phone": "+910000000008",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Savitha Saldanha",
+    "buddy_phone": "+910000010008"
+  },
+  {
+    "id": "H-009",
+    "ward_id": "W7",
+    "name": "Mary Salian",
+    "age": 84,
+    "address_text": "Door 6-99, 2nd Cross",
+    "landmark": "near the school",
+    "lat": 12.85636,
+    "lon": 74.833528,
+    "phone": "+910000000009",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Joseph Suvarna",
+    "buddy_phone": "+910000010009"
+  },
+  {
+    "id": "H-010",
+    "ward_id": "W7",
+    "name": "Ramesh Salian",
+    "age": 45,
+    "address_text": "Door 4-45, Church Lane",
+    "landmark": "near the river bund",
+    "lat": 12.852763,
+    "lon": 74.83825,
+    "phone": "+910000000010",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Ganapathi Bhat",
+    "buddy_phone": "+910000010010"
+  },
+  {
+    "id": "H-011",
+    "ward_id": "W7",
+    "name": "Ganapathi Rai",
+    "age": 43,
+    "address_text": "Door 4-22, 3rd Cross",
+    "landmark": "near the school",
+    "lat": 12.854874,
+    "lon": 74.833302,
+    "phone": "+910000000011",
+    "language": "Kannada",
+    "vulnerability_flags": [],
+    "buddy_name": null,
+    "buddy_phone": null
+  },
+  {
+    "id": "H-012",
+    "ward_id": "W7",
+    "name": "Abdul Kotian",
+    "age": 33,
+    "address_text": "Door 8-78, 2nd Cross",
+    "landmark": "near the river bund",
+    "lat": 12.854953,
+    "lon": 74.834647,
+    "phone": "+910000000012",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "chronic_illness"
+    ],
+    "buddy_name": "Padma Suvarna",
+    "buddy_phone": "+910000010012"
+  },
+  {
+    "id": "H-013",
+    "ward_id": "W7",
+    "name": "Lakshmi Bangera",
+    "age": 81,
+    "address_text": "Door 8-51, Bund Road",
+    "landmark": "near the fish market",
+    "lat": 12.856222,
+    "lon": 74.835336,
+    "phone": "+910000000013",
+    "language": "English",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Geetha Rahman",
+    "buddy_phone": "+910000010013"
+  },
+  {
+    "id": "H-014",
+    "ward_id": "W7",
+    "name": "Lakshmi Amma",
+    "age": 82,
+    "address_text": "Door 3-45, Temple Road",
+    "landmark": "near Ganesh temple",
+    "lat": 12.853,
+    "lon": 74.837,
+    "phone": "+910000000014",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden",
+      "elderly_alone"
+    ],
+    "buddy_name": "Suresh Shetty (neighbour)",
+    "buddy_phone": "+910000010014",
+    "real_slot": true
+  },
+  {
+    "id": "H-015",
+    "ward_id": "W12",
+    "name": "Lakshmi Karkera",
+    "age": 82,
+    "address_text": "Door 1-75, 2nd Cross",
+    "landmark": "near Ganesh temple",
+    "lat": 12.807931,
+    "lon": 74.846951,
+    "phone": "+910000000015",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Prakash Rai",
+    "buddy_phone": "+910000010015"
+  },
+  {
+    "id": "H-016",
+    "ward_id": "W12",
+    "name": "Shankar Salian",
+    "age": 71,
+    "address_text": "Door 2-71, Market Road",
+    "landmark": "near the petrol pump",
+    "lat": 12.80857,
+    "lon": 74.846154,
+    "phone": "+910000000016",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Rukmini Amin",
+    "buddy_phone": "+910000010016"
+  },
+  {
+    "id": "H-017",
+    "ward_id": "W12",
+    "name": "Cecilia Rai",
+    "age": 34,
+    "address_text": "Door 8-38, Bund Road",
+    "landmark": "near the church",
+    "lat": 12.806527,
+    "lon": 74.843407,
+    "phone": "+910000000017",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "infant"
+    ],
+    "buddy_name": "Jayanthi Amin",
+    "buddy_phone": "+910000010017"
+  },
+  {
+    "id": "H-018",
+    "ward_id": "W12",
+    "name": "Mohan Salian",
+    "age": 24,
+    "address_text": "Door 8-71, Bund Road",
+    "landmark": "opp. bus stop",
+    "lat": 12.80661,
+    "lon": 74.84456,
+    "phone": "+910000000018",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "infant"
+    ],
+    "buddy_name": "Santhosh Rai",
+    "buddy_phone": "+910000010018"
+  },
+  {
+    "id": "H-019",
+    "ward_id": "W12",
+    "name": "Sunanda Saldanha",
+    "age": 68,
+    "address_text": "Door 4-82, Temple Road",
+    "landmark": "near Ganesh temple",
+    "lat": 12.801849,
+    "lon": 74.847221,
+    "phone": "+910000000019",
+    "language": "Kannada",
+    "vulnerability_flags": [],
+    "buddy_name": null,
+    "buddy_phone": null
+  },
+  {
+    "id": "H-020",
+    "ward_id": "W12",
+    "name": "Ganapathi Kotian",
+    "age": 86,
+    "address_text": "Door 7-75, Temple Road",
+    "landmark": "near the fish market",
+    "lat": 12.802733,
+    "lon": 74.841804,
+    "phone": "+910000000020",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Sudhakar Rahman",
+    "buddy_phone": "+910000010020"
+  },
+  {
+    "id": "H-021",
+    "ward_id": "W12",
+    "name": "Narayana Suvarna",
+    "age": 83,
+    "address_text": "Door 9-74, 1st Cross",
+    "landmark": "near the fish market",
+    "lat": 12.802169,
+    "lon": 74.846169,
+    "phone": "+910000000021",
+    "language": "English",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Jayanthi Rahman",
+    "buddy_phone": "+910000010021"
+  },
+  {
+    "id": "H-022",
+    "ward_id": "W12",
+    "name": "Raghu Amin",
+    "age": 79,
+    "address_text": "Door 7-13, 1st Cross",
+    "landmark": "beside the anganwadi",
+    "lat": 12.802281,
+    "lon": 74.848719,
+    "phone": "+910000000022",
+    "language": "English",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Savitha Karkera",
+    "buddy_phone": "+910000010022"
+  },
+  {
+    "id": "H-023",
+    "ward_id": "W12",
+    "name": "Jayanthi Poojary",
+    "age": 84,
+    "address_text": "Door 9-20, 3rd Cross",
+    "landmark": "near Ganesh temple",
+    "lat": 12.802867,
+    "lon": 74.846636,
+    "phone": "+910000000023",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Abdul Moily",
+    "buddy_phone": "+910000010023"
+  },
+  {
+    "id": "H-024",
+    "ward_id": "W12",
+    "name": "Jayanthi Rai",
+    "age": 55,
+    "address_text": "Door 5-63, Bund Road",
+    "landmark": "near the petrol pump",
+    "lat": 12.805643,
+    "lon": 74.845713,
+    "phone": "+910000000024",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Kamala Poojary",
+    "buddy_phone": "+910000010024"
+  },
+  {
+    "id": "H-025",
+    "ward_id": "W12",
+    "name": "Jayanthi Amin",
+    "age": 68,
+    "address_text": "Door 2-30, Church Lane",
+    "landmark": "beside the anganwadi",
+    "lat": 12.808088,
+    "lon": 74.847149,
+    "phone": "+910000000025",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Abdul Fernandes",
+    "buddy_phone": "+910000010025"
+  },
+  {
+    "id": "H-026",
+    "ward_id": "W18",
+    "name": "Cecilia Bangera",
+    "age": 50,
+    "address_text": "Door 5-49, School Lane",
+    "landmark": "near the fish market",
+    "lat": 12.928428,
+    "lon": 74.833242,
+    "phone": "+910000000026",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "disabled"
+    ],
+    "buddy_name": "Sudhakar Fernandes",
+    "buddy_phone": "+910000010026"
+  },
+  {
+    "id": "H-027",
+    "ward_id": "W18",
+    "name": "Vasanthi Poojary",
+    "age": 80,
+    "address_text": "Door 4-86, Temple Road",
+    "landmark": "near the petrol pump",
+    "lat": 12.926433,
+    "lon": 74.831524,
+    "phone": "+910000000027",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Kamala Kotian",
+    "buddy_phone": "+910000010027"
+  },
+  {
+    "id": "H-028",
+    "ward_id": "W18",
+    "name": "Ibrahim Fernandes",
+    "age": 69,
+    "address_text": "Door 4-75, Bund Road",
+    "landmark": "near the river bund",
+    "lat": 12.926946,
+    "lon": 74.838852,
+    "phone": "+910000000028",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Sunil Saldanha",
+    "buddy_phone": "+910000010028"
+  },
+  {
+    "id": "H-029",
+    "ward_id": "W18",
+    "name": "Santhosh Pinto",
+    "age": 64,
+    "address_text": "Door 1-53, Church Lane",
+    "landmark": "opp. bus stop",
+    "lat": 12.923924,
+    "lon": 74.834265,
+    "phone": "+910000000029",
+    "language": "Kannada",
+    "vulnerability_flags": [],
+    "buddy_name": null,
+    "buddy_phone": null
+  },
+  {
+    "id": "H-030",
+    "ward_id": "W18",
+    "name": "Shankar Karkera",
+    "age": 86,
+    "address_text": "Door 9-10, Bund Road",
+    "landmark": "near Ganesh temple",
+    "lat": 12.925335,
+    "lon": 74.833102,
+    "phone": "+910000000030",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Jayanthi Rahman",
+    "buddy_phone": "+910000010030"
+  },
+  {
+    "id": "H-031",
+    "ward_id": "W18",
+    "name": "Mohan Bangera",
+    "age": 28,
+    "address_text": "Door 5-43, 3rd Cross",
+    "landmark": "near the fish market",
+    "lat": 12.927684,
+    "lon": 74.838536,
+    "phone": "+910000000031",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "infant"
+    ],
+    "buddy_name": "Mohan Karkera",
+    "buddy_phone": "+910000010031"
+  },
+  {
+    "id": "H-032",
+    "ward_id": "W18",
+    "name": "Ganapathi Bhat",
+    "age": 69,
+    "address_text": "Door 7-40, Main Road",
+    "landmark": "near Ganesh temple",
+    "lat": 12.92559,
+    "lon": 74.831598,
+    "phone": "+910000000032",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "bedridden"
+    ],
+    "buddy_name": "Rukmini Poojary",
+    "buddy_phone": "+910000010032"
+  },
+  {
+    "id": "H-033",
+    "ward_id": "W18",
+    "name": "Dinesh D'Souza",
+    "age": 28,
+    "address_text": "Door 5-84, 3rd Cross",
+    "landmark": "near the mosque",
+    "lat": 12.921182,
+    "lon": 74.831813,
+    "phone": "+910000000033",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "infant"
+    ],
+    "buddy_name": "Anil Rai",
+    "buddy_phone": "+910000010033"
+  },
+  {
+    "id": "H-034",
+    "ward_id": "W18",
+    "name": "Jayanthi Karkera",
+    "age": 68,
+    "address_text": "Door 1-77, Bund Road",
+    "landmark": "near the community hall",
+    "lat": 12.926362,
+    "lon": 74.838842,
+    "phone": "+910000000034",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone"
+    ],
+    "buddy_name": "Radha Kotian",
+    "buddy_phone": "+910000010034"
+  },
+  {
+    "id": "H-035",
+    "ward_id": "W18",
+    "name": "Kamala Pinto",
+    "age": 48,
+    "address_text": "Door 9-25, 2nd Cross",
+    "landmark": "near the river bund",
+    "lat": 12.925501,
+    "lon": 74.838738,
+    "phone": "+910000000035",
+    "language": "English",
+    "vulnerability_flags": [
+      "chronic_illness"
+    ],
+    "buddy_name": "Shobha Bhat",
+    "buddy_phone": "+910000010035"
+  },
+  {
+    "id": "H-036",
+    "ward_id": "W18",
+    "name": "Lakshmi Suvarna",
+    "age": 77,
+    "address_text": "Door 6-78, 1st Cross",
+    "landmark": "beside the anganwadi",
+    "lat": 12.921439,
+    "lon": 74.834762,
+    "phone": "+910000000036",
+    "language": "Kannada",
+    "vulnerability_flags": [
+      "elderly_alone",
+      "chronic_illness"
+    ],
+    "buddy_name": "Vasanthi Moily",
+    "buddy_phone": "+910000010036"
+  }
+]

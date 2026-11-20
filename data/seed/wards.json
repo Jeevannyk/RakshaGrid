@@ -1,0 +1,26 @@
+[
+  {
+    "id": "W7",
+    "name": "Ward 7 - Jeppu / Bolar (Netravati bank)",
+    "past_flood_level_m": 8.5,
+    "low_lying": true,
+    "center_lat": 12.853,
+    "center_lon": 74.837
+  },
+  {
+    "id": "W12",
+    "name": "Ward 12 - Ullal / Kotepura (Netravati mouth)",
+    "past_flood_level_m": 7.0,
+    "low_lying": true,
+    "center_lat": 12.805,
+    "center_lon": 74.845
+  },
+  {
+    "id": "W18",
+    "name": "Ward 18 - Kulur / Gurupura bank",
+    "past_flood_level_m": 7.5,
+    "low_lying": true,
+    "center_lat": 12.925,
+    "center_lon": 74.835
+  }
+]

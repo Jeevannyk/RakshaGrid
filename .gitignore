@@ -13,6 +13,7 @@ venv/
 
 # Secrets and real phone numbers (never commit)
 .env
+config/local.json
 config/local.*
 
 # Large map files (GitHub rejects files over 100 MB)
