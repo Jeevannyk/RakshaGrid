@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS wards (
     low_lying           INTEGER NOT NULL DEFAULT 1,
     center_lat          REAL,
     center_lon          REAL,
-    thresholds          TEXT NOT NULL DEFAULT '{}'          -- JSON, per-ward overrides
+    thresholds          TEXT NOT NULL DEFAULT '{}',         -- JSON, per-ward overrides
+    alerted_at          TEXT,                               -- when the coordinator confirmed the Critical alert (hub time)
+    manual              INTEGER NOT NULL DEFAULT 0          -- 1 = a person set the state; the risk engine leaves it alone
 );
 
 CREATE TABLE IF NOT EXISTS households (
@@ -36,6 +38,7 @@ CREATE TABLE IF NOT EXISTS households (
     last_reply_note       TEXT,                             -- free text after HELP
     water_level           INTEGER,                          -- 1 ankle, 2 knee, 3 waist or more
     buddy_verdict         TEXT,                             -- CHECKED_SAFE | NEED_VOLUNTEER
+    reping_count          INTEGER NOT NULL DEFAULT 0,       -- how many times the alert was re-sent to this home
     is_simulated          INTEGER NOT NULL DEFAULT 1,
     token                 TEXT UNIQUE                       -- per-person page link
 );
@@ -86,6 +89,7 @@ CREATE TABLE IF NOT EXISTS messages (
     gw_id           TEXT,                                   -- id the gateway app gave the message
     sim_slot        INTEGER,
     segments        INTEGER NOT NULL DEFAULT 1,             -- SMS parts billed (counts toward the daily cap)
+    purpose         TEXT,                                   -- alert | task | NULL (a manual or test message)
     error           TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_messages_gw ON messages(gw_id);
@@ -124,6 +128,16 @@ CREATE TABLE IF NOT EXISTS audit (
 CREATE TABLE IF NOT EXISTS config (
     key    TEXT PRIMARY KEY,
     value  TEXT
+);
+
+-- What the gateway phone sent the hub and what the hub did with it (newest 200 kept), for the Messages page.
+CREATE TABLE IF NOT EXISTS gateway_log (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts       TEXT NOT NULL,
+    event    TEXT NOT NULL,
+    sender   TEXT,
+    text     TEXT,
+    outcome  TEXT NOT NULL
 );
 
 -- Gateway webhook envelope ids already handled (the app re-sends if it gets no 2xx in time).

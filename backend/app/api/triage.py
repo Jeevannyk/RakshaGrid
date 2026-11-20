@@ -8,12 +8,14 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import clock
+from .. import clock, silence
+from ..config import Settings
 from ..db.database import audit
 from ..ranker.queue import build_queue
 from ..ranker.weights import load_weights, save_weights
 from ..sms import service
-from .routes import get_conn
+from ..risk import engine
+from .routes import get_conn, get_settings
 
 router = APIRouter()
 
@@ -21,9 +23,9 @@ WARD_STATES = ("NORMAL", "WATCH", "CRITICAL")
 
 
 @router.get("/api/queue")
-def queue(conn: sqlite3.Connection = Depends(get_conn)):
-    wards = [dict(w) for w in conn.execute("SELECT id, name, risk_state, unreachable FROM wards ORDER BY id")]
-    return {"clock": clock.info(conn), "wards": wards, "queue": build_queue(conn)}
+def queue(conn: sqlite3.Connection = Depends(get_conn), settings: Settings = Depends(get_settings)):
+    silence.tick(conn, settings)                      # marks silent homes, flags an unreachable ward, runs the risk engine
+    return {"clock": clock.info(conn), "wards": silence.ward_summaries(conn), "queue": build_queue(conn)}
 
 
 @router.get("/api/ranking/weights")
@@ -78,10 +80,9 @@ def sim_ward_state(body: WardStateIn, conn: sqlite3.Connection = Depends(get_con
     state = body.state.upper()
     if state not in WARD_STATES:
         raise HTTPException(400, f"state must be one of {WARD_STATES}")
-    if conn.execute("UPDATE wards SET risk_state = ? WHERE id = ?", (state, body.ward_id)).rowcount == 0:
+    if conn.execute("SELECT 1 FROM wards WHERE id = ?", (body.ward_id,)).fetchone() is None:
         raise HTTPException(404, f"no ward {body.ward_id}")
-    conn.commit()
-    audit(conn, "simulator", "set_ward_state", {"ward": body.ward_id, "state": state})
+    engine.set_state(conn, body.ward_id, state, "simulator", manual=True)
     return {"ward_id": body.ward_id, "state": state}
 
 
@@ -129,7 +130,10 @@ def sim_reset(conn: sqlite3.Connection = Depends(get_conn)):
         "UPDATE households SET status = 'UNALERTED', last_alert_at = NULL, last_delivered_at = NULL, "
         "last_reply_at = NULL, last_reply_type = NULL, last_reply_note = NULL, water_level = NULL, "
         "buddy_verdict = NULL")
-    conn.execute("UPDATE wards SET risk_state = 'NORMAL', unreachable = 0")
+    conn.execute("UPDATE wards SET risk_state = 'NORMAL', unreachable = 0, manual = 0, alerted_at = NULL")
+    conn.execute("UPDATE households SET reping_count = 0")
+    conn.execute("DELETE FROM readings")
+    conn.execute("DELETE FROM config WHERE key = 'replay'")
     conn.execute("DELETE FROM water_reports")
     conn.execute("DELETE FROM tasks")
     conn.execute("DELETE FROM buddy_alerts")

@@ -10,7 +10,9 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from .. import clock
 from ..config import Settings
+from ..parser.parser import parse_reply
 from ..db.database import audit, get_config, now_iso
 from ..phones import phone_key
 from .base import STATUS_RANK, SendResult
@@ -80,7 +82,7 @@ def get_message(conn: sqlite3.Connection, message_id: int) -> dict:
 
 def send_sms(conn: sqlite3.Connection, settings: Settings, to: str, text: str,
              role: str | None = None, household_id: str | None = None,
-             volunteer_id: str | None = None) -> dict:
+             volunteer_id: str | None = None, purpose: str | None = None) -> dict:
     who = identify(conn, to)
     role = role or who["role"]
     household_id = household_id or who["household_id"]
@@ -97,7 +99,7 @@ def send_sms(conn: sqlite3.Connection, settings: Settings, to: str, text: str,
             msg_id = _insert_message(
                 conn, ts=now_iso(), direction="out", channel="sms", backend="gateway", to_number=to,
                 body=text, role=role, household_id=household_id, volunteer_id=volunteer_id,
-                delivery_status="failed", segments=segments,
+                delivery_status="failed", segments=segments, purpose=purpose,
                 error=f"daily SMS limit reached ({used}/{settings.sms_daily_limit} used, this needs {segments})",
             )
             audit(conn, "hub", "sms_blocked_by_limit", {"used": used, "limit": settings.sms_daily_limit})
@@ -108,7 +110,7 @@ def send_sms(conn: sqlite3.Connection, settings: Settings, to: str, text: str,
     msg_id = _insert_message(
         conn, ts=now_iso(), direction="out", channel="sim" if virtual else "sms", backend=backend.name,
         to_number=to, body=text, role=role, household_id=household_id, volunteer_id=volunteer_id,
-        delivery_status="queued", segments=segments,
+        delivery_status="queued", segments=segments, purpose=purpose,
     )
     result: SendResult = backend.send(to, text)
 
@@ -148,6 +150,10 @@ def apply_status(conn: sqlite3.Connection, gw_id: str, status: str, reason: str 
         "delivered_ts = CASE WHEN ? = 'delivered' THEN ? ELSE delivered_ts END WHERE id = ?",
         (status, reason, status, now, status, now, row["id"]),
     )
+    if status == "delivered" and row["purpose"] == "alert" and row["household_id"]:
+        # The silence clock starts when the alert was DELIVERED, not when it was sent.
+        conn.execute("UPDATE households SET last_delivered_at = ? WHERE id = ? AND last_delivered_at IS NULL",
+                     (clock.hub_now_iso(conn), row["household_id"]))
     conn.commit()
     return get_message(conn, row["id"])
 
@@ -176,16 +182,42 @@ def claim_event(conn: sqlite3.Connection, envelope_id: str | None) -> bool:
     return cur.rowcount == 1
 
 
+def log_gateway(conn: sqlite3.Connection, event: str, sender: str, text: str, outcome: str) -> None:
+    """Remember what the gateway phone sent the hub, and what the hub did with it. Shown on the Messages page, so
+    'did the reply even arrive?' can be answered at a glance. Only the newest 200 are kept."""
+    conn.execute("INSERT INTO gateway_log(ts, event, sender, text, outcome) VALUES(?, ?, ?, ?, ?)",
+                 (now_iso(), event or "?", sender or "", (text or "")[:60], outcome))
+    conn.execute("DELETE FROM gateway_log WHERE id <= (SELECT MAX(id) FROM gateway_log) - 200")
+    conn.commit()
+
+
+def _who(message: dict) -> str:
+    if message["household_id"]:
+        return f"{message['role']} {message['household_id']}"
+    if message["volunteer_id"]:
+        return f"{message['role']} {message['volunteer_id']}"
+    return "an unknown number (not in the registry)"
+
+
 def handle_gateway_event(conn: sqlite3.Connection, envelope: dict) -> str:
     """One webhook from the gateway app: a reply (sms:received) or a delivery report."""
-    if not claim_event(conn, envelope.get("id")):
-        return "duplicate"
     event = envelope.get("event", "")
     p = envelope.get("payload") or {}
+    sender = p.get("sender") or p.get("phoneNumber") or p.get("recipient") or ""
+    text = p.get("message") or ""
+
+    if not claim_event(conn, envelope.get("id")):
+        log_gateway(conn, event, sender, text, "duplicate: already handled, ignored")
+        return "duplicate"
 
     if event == "sms:received":
-        sender = p.get("sender") or p.get("phoneNumber") or ""
-        handle_incoming(conn, sender, p.get("message") or "", channel="sms", backend="gateway")
+        message = handle_incoming(conn, sender, text, channel="sms", backend="gateway")
+        outcome = f"read as {message['parsed_type'] or 'nothing'}, from {_who(message)}"
+        if message["role"] == "unknown" and parse_reply(text, "volunteer").type in ("DONE", "CANT"):
+            # The usual cause: the volunteer's phone replied from a different number than the one in config/local.json
+            # (a second SIM, or a different number than the task was sent to). The hub cannot tell who it is.
+            outcome += ". Looks like a volunteer's DONE/CANT, but this number is not a registered volunteer's"
+        log_gateway(conn, event, sender, text, outcome)
         return "received"
 
     if event in ("sms:sent", "sms:delivered", "sms:failed"):
@@ -193,5 +225,7 @@ def handle_gateway_event(conn: sqlite3.Connection, envelope: dict) -> str:
         gw_id = p.get("messageId") or p.get("id")
         if gw_id:
             apply_status(conn, gw_id, status, p.get("reason") if status == "failed" else None)
+        log_gateway(conn, event, sender, "", f"{status} report")
         return status
+    log_gateway(conn, event, sender, text, "ignored: not an event the hub uses")
     return "ignored"

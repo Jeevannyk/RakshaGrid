@@ -2,15 +2,16 @@
    right when a household is selected. All data comes from the hub's API and refreshes every few seconds. */
 (function () {
   const { useState, useEffect } = React;
-  const { html, api, usePoll, Icon, Pill, Toast, WardCards, QueueList, DetailPanel, MapCard, TasksPage, MessagesPage, DemoPage } = RG;
+  const { html, api, usePoll, shortWard, Icon, Pill, Toast, WardCards, QueueList, DetailPanel, MapCard, TasksPage, MessagesPage, ControlsPage } = RG;
 
   const PAGES = [
     ["overview", "Overview", "overview"],
     ["tasks", "Volunteer tasks", "tasks"],
     ["messages", "Messages", "messages"],
-    ["demo", "Demo controls", "demo"],
+    ["controls", "Controls", "controls"],
   ];
-  const TITLES = { overview: "Overview", tasks: "Volunteer tasks", messages: "Messages", demo: "Demo controls" };
+  const TITLES = { overview: "Overview", tasks: "Volunteer tasks", messages: "Messages", controls: "Controls" };
+  const pageFromHash = () => { const h = location.hash.slice(1); return h === "demo" ? "controls" : h in TITLES ? h : "overview"; };   // #demo links keep working
 
   function Sidebar({ page, setPage, openTasks, overdue, status }) {
     return html`<nav className="sidebar" aria-label="Main">
@@ -30,10 +31,10 @@
   }
 
   function CoordinatorApp() {
-    const [page, setPageState] = useState(() => (location.hash.slice(1) in TITLES ? location.hash.slice(1) : "overview"));
+    const [page, setPageState] = useState(pageFromHash);
     const setPage = (p) => { location.hash = p; setPageState(p); };
     useEffect(() => {
-      const onHash = () => { const h = location.hash.slice(1); if (h in TITLES) setPageState(h); };
+      const onHash = () => setPageState(pageFromHash());
       window.addEventListener("hashchange", onHash);
       return () => window.removeEventListener("hashchange", onHash);
     }, []);
@@ -43,7 +44,9 @@
     const [messages, reloadMessages] = usePoll(() => api.get("/api/messages?limit=100"), 2000, []);
     const [health, reloadHealth] = usePoll(() => api.get("/api/health"), 5000);
     const [realInfo, reloadReal] = usePoll(() => api.get("/api/real-recipients"), 15000);
-    const reloadAll = () => Promise.all([reloadQueue(), reloadTasks(), reloadMessages(), reloadHealth(), reloadReal()]);
+    const [replay, reloadReplay] = usePoll(() => api.get("/api/sim/replay"), 2000);
+    const [gwActivity, reloadActivity] = usePoll(() => api.get("/api/gateway/activity?limit=8"), 2000, []);
+    const reloadAll = () => Promise.all([reloadQueue(), reloadTasks(), reloadMessages(), reloadHealth(), reloadReal(), reloadReplay(), reloadActivity()]);
 
     const [registry, setRegistry] = useState({ households: null, volunteers: null });
     useEffect(() => {
@@ -80,6 +83,7 @@
         const r = await api.post(path, body);
         const failed = r && r.notified === false;
         if (failed) setToast({ tone: "bad", text: `${okText}, but the SMS failed: ${r.notice.error}. Use Resend SMS when the gateway is back.` });
+        else if (r && r.failed) setToast({ tone: "bad", text: `${okText}, but ${r.failed} message(s) failed: ${r.first_error}` });
         else if (okText) setToast({ tone: "ok", text: okText });
       } catch (err) {
         setToast({ tone: "bad", text: err.message });
@@ -105,7 +109,12 @@
     const resend = (t) => {
       if (confirm(`Send the task SMS to ${t.volunteer.name} again?\n\nThis uses 1 real SMS.`)) act(`/api/tasks/${t.id}/resend`, {}, `Task ${t.id} SMS resent`);
     };
-    const switchMode = () => act("/api/config/backend", { backend: live ? "simulator" : "gateway" }, live ? "Practice mode: nothing real is sent" : "Real SMS is on");
+    const switchMode = () => {
+      if (!live && !confirm(`Turn on real SMS?
+
+Alerts, tasks and messages you confirm will go to real phones. Real SMS used today: ${health ? health.sms_used_24h + "/" + health.sms_limit : "unknown"}.`)) return;
+      act("/api/config/backend", { backend: live ? "simulator" : "gateway" }, live ? "Practice mode: nothing real is sent" : "Real SMS is on");
+    };
     const sendReal = () => {
       const names = realInfo.recipients.map((r) => `${r.name} (${r.id})`).join("\n");
       const used = health ? `Real SMS used (24 h): ${health.sms_used_24h}/${health.sms_limit}.` : "";
@@ -113,9 +122,31 @@
       act("/api/sms/send-real", {}, "Saved message sent to the real phones");
     };
 
+    /* Phase 4: the ward alert, the re-ping, and handing a ward back to the risk engine. Each asks first. */
+    const alertWard = async (w) => {
+      let pre;
+      try { pre = await api.get(`/api/wards/${w.id}/alert-preview`); }
+      catch (err) { setToast({ tone: "bad", text: err.message }); return; }
+      const sms = pre.real_phones.length
+        ? `This sends ${pre.sms_parts} real SMS to: ${pre.real_phones.map((h) => h.name).join(", ")}. Real SMS used (24 h): ${pre.sms_used_24h}/${pre.sms_limit}.` +
+          (pre.over_limit ? "\n\nWARNING: that is over the daily limit, so the real phone will NOT get the alert." : "")
+        : "No real SMS is sent (the homes are simulated, or practice mode is on).";
+      if (!confirm(`Send this flood alert to ${pre.households} households in ${shortWard(pre.ward_name)}?\n\n"${pre.text}"\n\n${sms}`)) return;
+      act(`/api/wards/${w.id}/alert`, {}, `Alert sent to ${shortWard(w.name)}`);
+    };
+    const repingWard = (w) => {
+      const sms = live ? "This may send real SMS if a real phone is among them." : "No real SMS is sent (practice mode).";
+      if (!confirm(`Send the alert again to the ${w.reping_due} homes in ${shortWard(w.name)} that have not replied?\n\n${sms}`)) return;
+      act(`/api/wards/${w.id}/reping`, {}, `Alert re-sent to ${w.reping_due} homes`);
+    };
+    const autoWard = (w) => act(`/api/wards/${w.id}/auto`, {}, `${shortWard(w.name)} is back on automatic`);
+
+    const blind = live && !!health && !!health.hub_can_send && !health.hub_can_send.can_send;
+
     /* the one status line in the sidebar: only what the coordinator needs to know */
     const status = !health ? { label: "Connecting…", tone: "", hint: "", detail: "Waiting for the hub" }
       : !live ? { label: "Practice mode", tone: "warn", hint: "Nothing real is sent", detail: "Simulated SMS only" }
+      : blind ? { label: "Hub can't send", tone: "bad", hint: health.hub_can_send.problem, detail: health.hub_can_send.problem }
       : health.gateway.ok ? { label: "Live", tone: "ok", hint: "SMS gateway connected", detail: `SMS gateway connected. Real SMS used (24 h): ${health.sms_used_24h}/${health.sms_limit}` }
       : { label: "SMS offline", tone: "bad", hint: "Gateway not reachable", detail: health.gateway.detail };
 
@@ -133,7 +164,9 @@
         </header>
 
         <div hidden=${page !== "overview"}>
-          <${WardCards} data=${queueData} />
+          ${blind ? html`<div className="hub-banner" role="alert"><b>HUB CAN'T SEND</b> ${health.hub_can_send.problem}.
+            Homes may look silent only because the hub cannot reach them, so no ward is being flagged unreachable until this is fixed.</div>` : null}
+          <${WardCards} data=${queueData} onAlert=${alertWard} onReping=${repingWard} onAuto=${autoWard} />
           <div className="split">
             <section className="card queue-card">
               <div className="card-head"><h2>Who to help first</h2><span className="muted">most urgent at the top</span></div>
@@ -148,9 +181,9 @@
         </div>
 
         ${page === "tasks" ? html`<${TasksPage} tasks=${tasks} onReassign=${reassign} onDone=${markDone} onResend=${resend} />` : null}
-        ${page === "messages" ? html`<${MessagesPage} messages=${messages} />` : null}
-        ${page === "demo" ? html`<${DemoPage} queueData=${queueData} selected=${selected} tasks=${tasks} health=${health}
-            realInfo=${realInfo} onAct=${act} onSwitchMode=${switchMode} onSendReal=${sendReal} />` : null}
+        ${page === "messages" ? html`<${MessagesPage} messages=${messages} activity=${gwActivity} />` : null}
+        ${page === "controls" ? html`<${ControlsPage} queueData=${queueData} selected=${selected} tasks=${tasks} health=${health}
+            realInfo=${realInfo} replay=${replay} onAct=${act} onSwitchMode=${switchMode} onSendReal=${sendReal} />` : null}
       </main>
 
       ${page === "overview" && selected

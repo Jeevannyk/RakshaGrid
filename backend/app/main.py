@@ -2,11 +2,12 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import replies
 from .api.dispatch import router as dispatch_router
+from .api.risk import router as risk_router
 from .api.routes import router
 from .api.triage import router as triage_router
 from .config import Settings, load_settings
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(triage_router)
     app.include_router(dispatch_router)
+    app.include_router(risk_router)
     replies.install()                       # incoming messages now update the registry and the ranking
 
     if settings.web_dir.exists():
@@ -44,7 +46,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def root():
-        return RedirectResponse("/web/app/index.html")
+        return RedirectResponse("/coordinator")
+
+    @app.get("/coordinator", include_in_schema=False)
+    def coordinator_page():
+        return FileResponse(settings.web_dir / "app" / "index.html")
 
     return app
 

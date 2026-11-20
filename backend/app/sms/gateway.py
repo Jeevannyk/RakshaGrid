@@ -5,6 +5,7 @@ phone calls the laptop back through an adb reverse tunnel, so no Wi-Fi or intern
 """
 import hashlib
 import hmac
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -12,6 +13,12 @@ from ..phones import to_e164
 from .base import SendResult
 
 WEBHOOK_EVENTS = ("sms:received", "sms:sent", "sms:delivered", "sms:failed")
+
+
+def _origin(url: str | None) -> tuple[str, str]:
+    """(scheme, host:port) of a URL, so two paths on the same address compare equal."""
+    parts = urlsplit(url or "")
+    return parts.scheme, parts.netloc
 
 
 class GatewayBackend:
@@ -57,10 +64,15 @@ class GatewayBackend:
     def register_webhooks(self, webhook_url: str) -> list[str]:
         """Make the phone call this hub for replies and delivery reports. Safe to run repeatedly."""
         existing = self.client.get("/webhooks")
-        have = set()
-        if existing.status_code < 300 and isinstance(existing.json(), list):
-            have = {(w.get("url"), w.get("event")) for w in existing.json()}
+        listed = existing.json() if existing.status_code < 300 and isinstance(existing.json(), list) else []
+        have = {(w.get("url"), w.get("event")) for w in listed}
         results = []
+        # An old registration to a different path on THIS hub's own tunnel address (for example from an earlier
+        # test) only makes every event also go to a dead address. Remove it. Other servers' webhooks are never touched.
+        for w in listed:
+            if w.get("id") and w.get("url") != webhook_url and _origin(w.get("url")) == _origin(webhook_url):
+                r = self.client.delete(f"/webhooks/{w['id']}")
+                results.append(f"removed an old registration ({w.get('event')} {w.get('url')}): HTTP {r.status_code}")
         for event in WEBHOOK_EVENTS:
             if (webhook_url, event) in have:
                 results.append(f"{event}: already registered")

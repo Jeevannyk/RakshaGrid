@@ -25,6 +25,14 @@ DEFAULTS = {
     "limits": {"rate_max": 3, "rate_window_min": 10},
     # A task with no DONE or CANT after this many (hub) minutes is flagged so the coordinator can reassign it.
     "task_timeout_min": 15,
+    # The risk engine (a heuristic, not a forecast). Levels are metres, rain is mm per hour, times are hub hours.
+    "risk_rules": {"critical_eta_h": 3, "critical_level_frac": 0.9, "watch_eta_h": 6, "watch_rain_mm_h": 20,
+                   "water_reports_critical": 3, "water_window_h": 3, "reading_window_h": 6},
+    # Silence: no reply this many hub minutes after the alert was DELIVERED. Fragile households get half the time.
+    "silence_timers": {"reping_min": 30, "silent_min": 60, "fast_flags": ["bedridden", "disabled", "oxygen_dependent"],
+                       "fast_factor": 0.5},
+    # One 'ward unreachable' flag when this share of the ward's alerted homes is silent or never got the alert.
+    "outage": {"share": 0.6, "min_homes": 5},
 }
 
 

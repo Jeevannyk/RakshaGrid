@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -22,12 +23,19 @@ class FakeGatewayPhone:
     def __init__(self):
         self.sent = []
         self.fail = False
+        self.webhooks = []                      # what is registered on the "phone"
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path == "/webhooks":
-            return httpx.Response(200, json=[])
+            return httpx.Response(200, json=self.webhooks)
         if request.method == "POST" and request.url.path == "/webhooks":
-            return httpx.Response(201, json={"id": "wh"})
+            body = json.loads(request.read())
+            self.webhooks.append({"id": f"wh{len(self.webhooks) + 1}", **body})
+            return httpx.Response(201, json={"id": self.webhooks[-1]["id"]})
+        if request.method == "DELETE" and request.url.path.startswith("/webhooks/"):
+            wid = request.url.path.rsplit("/", 1)[1]
+            self.webhooks = [w for w in self.webhooks if w["id"] != wid]
+            return httpx.Response(204)
         if request.method == "POST" and request.url.path == "/message":
             if self.fail:
                 return httpx.Response(503, text="busy")

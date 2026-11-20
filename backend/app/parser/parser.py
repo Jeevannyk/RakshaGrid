@@ -58,11 +58,16 @@ def _buddy(tokens: list[str]) -> Parsed:
     return Parsed(UNKNOWN)
 
 
+_DONE_WORDS = {"done", "visited", "completed", "finished", "reached"}
+_CANT_WORDS = {"cant", "cannot", "unable", "busy", "couldnt"}
+
+
 def _volunteer(tokens: list[str]) -> Parsed:
-    joined = "".join(tokens[:2])                       # "can't" arrives as "can t"
-    if tokens[0] == "done":
+    joined = "".join(tokens[:2])                       # "can't" arrives as "can t", "can not" as "can not"
+    # Only the FIRST word decides, so "not done" is never read as DONE. "ok done" is the one two-word form allowed.
+    if tokens[0] in _DONE_WORDS or tokens[:2] == ["ok", "done"]:
         return Parsed(DONE, note=" ".join(tokens[1:]))
-    if tokens[0] in ("cant", "cannot") or joined in ("cant", "cannot"):
+    if tokens[0] in _CANT_WORDS or joined in _CANT_WORDS:
         return Parsed(CANT, note=" ".join(tokens[1:]))
     return Parsed(UNKNOWN)
 

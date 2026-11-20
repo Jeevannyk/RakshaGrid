@@ -29,9 +29,11 @@ def init_schema(conn: sqlite3.Connection) -> None:
 
 # Columns added after the first release: table -> [(column, definition)].
 ADDED_COLUMNS = {
-    "messages": [("segments", "INTEGER NOT NULL DEFAULT 1")],
+    "messages": [("segments", "INTEGER NOT NULL DEFAULT 1"), ("purpose", "TEXT")],
+    "wards": [("alerted_at", "TEXT"), ("manual", "INTEGER NOT NULL DEFAULT 0")],
     "households": [("last_reply_type", "TEXT"), ("last_reply_note", "TEXT"),
-                   ("water_level", "INTEGER"), ("buddy_verdict", "TEXT")],
+                   ("water_level", "INTEGER"), ("buddy_verdict", "TEXT"),
+                   ("reping_count", "INTEGER NOT NULL DEFAULT 0")],
     "tasks": [("distance_km", "REAL"), ("notice_message_id", "INTEGER")],
 }
 

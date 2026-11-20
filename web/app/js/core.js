@@ -87,6 +87,7 @@
   const shortWard = (name) => (name || "").replace(/\s*\(.*\)\s*$/, "").replace(" - ", " · ");
   const words = (flag) => String(flag || "").replace(/_/g, " ");
   const clock = (ts) => (ts ? new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+  const sortWards = (wards) => wards.slice().sort((a, b) => parseInt(String(a.id).replace(/\D/g, ""), 10) - parseInt(String(b.id).replace(/\D/g, ""), 10));
   const phoneHref = (phone) => "tel:" + String(phone || "").replace(/[^\d+]/g, "");
 
   const STATUS = {
@@ -94,6 +95,8 @@
     REPLIED_SAFE: ["Replied safe", "ok"], REPLIED_HELP: ["Asked for help", "bad"], ESCALATED: ["Needs a volunteer", "bad"],
     DISPATCHED: ["Volunteer sent", "info"], CLOSED: ["Closed", "ok"],
   };
+  /* "Waiting for reply" only once the alert was DELIVERED. Sent but not delivered is a different problem. */
+  const statusOf = (q) => (q.status === "ALERTED" && q.alerted && !q.delivered ? ["Alert not delivered", "warn"] : STATUS[q.status] || [q.status, "muted"]);
   const TASK_STATUS = {
     open: ["On the way", "info"], done: ["Done", "ok"], cant: ["Could not go", "bad"],
     timeout: ["Reassigned", "muted"], cancelled: ["Cancelled", "muted"],
@@ -104,6 +107,7 @@
     overview: ["M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M9 22V12h6v10"],
     tasks: ["M9 11l3 3L22 4", "M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"],
     messages: ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
+    controls: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
     demo: ["M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6"],
     phone: ["M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"],
     close: ["M18 6L6 18", "M6 6l12 12"],
@@ -124,5 +128,5 @@
       <span>${toast.text}</span></div>`;
   }
 
-  window.RG = { html, api, usePoll, useFlip, shortWard, words, clock, phoneHref, STATUS, TASK_STATUS, Icon, Pill, Toast };
+  window.RG = { html, api, usePoll, useFlip, shortWard, words, clock, phoneHref, sortWards, statusOf, STATUS, TASK_STATUS, Icon, Pill, Toast };
 })();

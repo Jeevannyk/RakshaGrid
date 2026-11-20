@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]          # repository root
 class Settings:
     db_path: Path = ROOT / "data" / "rakshagrid.db"
     seed_dir: Path = ROOT / "data" / "seed"
+    scenario_dir: Path = ROOT / "data" / "scenarios"
     # Full-India vector map (about 5.3 GB, zoom 0-15). Too big for git; see data/maps/README.md.
     map_file: Path = ROOT / "data" / "maps" / "india.pmtiles"
     web_dir: Path = ROOT / "web"
@@ -47,7 +48,7 @@ _KEYS = {
     "gateway_password", "gateway_signing_key", "gateway_timeout_s", "webhook_url",
     "real_phones",
 }
-_PATHS = {"db_path", "seed_dir", "map_file", "web_dir"}
+_PATHS = {"db_path", "seed_dir", "scenario_dir", "map_file", "web_dir"}
 
 
 def load_settings(local_file: Path | None = None) -> Settings:

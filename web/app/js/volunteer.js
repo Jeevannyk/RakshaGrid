@@ -43,11 +43,11 @@
       reload();
     }
 
-    if (!state) return html`<div className="vol"><div className="card empty">Loading…</div></div>`;
-    if (state.invalid) return html`<div className="vol"><div className="card empty">This link is not valid. Ask the coordinator for a new one.</div></div>`;
+    if (!state) return html`<div className="vol-page"><div className="card empty">Loading…</div></div>`;
+    if (state.invalid) return html`<div className="vol-page"><div className="card empty">This link is not valid. Ask the coordinator for a new one.</div></div>`;
 
     const { volunteer, task, history } = state;
-    return html`<div className="vol">
+    return html`<div className="vol-page">
       <header className="vol-head">
         <div className="brand-mark">R</div>
         <div><h1>${volunteer.name}</h1><div className="muted">RakshaGrid volunteer</div></div>

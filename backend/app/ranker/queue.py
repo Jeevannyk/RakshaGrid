@@ -28,7 +28,7 @@ def build_queue(conn: sqlite3.Connection) -> list[dict]:
             "address": h["address_text"], "landmark": h["landmark"], "phone": h["phone"],
             "buddy_name": h["buddy_name"], "lat": h["lat"], "lon": h["lon"],
             "is_simulated": bool(h["is_simulated"]), "buddy_verdict": h["buddy_verdict"],
-            "token": h["token"],
+            "token": h["token"], "alerted": bool(h["last_alert_at"]), "delivered": bool(h["last_delivered_at"]),
             **scored,
         })
     return rank(rows)

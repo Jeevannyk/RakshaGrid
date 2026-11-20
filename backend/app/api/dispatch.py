@@ -97,7 +97,8 @@ def _volunteer_by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row:
     return v
 
 
-@router.get("/v/{token}", include_in_schema=False)
+@router.get("/volunteer/{token}", include_in_schema=False)       # the clean link
+@router.get("/v/{token}", include_in_schema=False)               # the short link, kept working
 def volunteer_page(token: str, settings: Settings = Depends(get_settings)):
     return FileResponse(settings.web_dir / "app" / "volunteer.html")
 

@@ -2,31 +2,62 @@
    household detail sidebar. Text goes in as React children, never as HTML: names and SMS are untrusted. */
 (function () {
   const { useRef } = React;
-  const { html, useFlip, Icon, Pill, STATUS, shortWard, words, phoneHref } = RG;
+  const { html, useFlip, Icon, Pill, statusOf, shortWard, words, phoneHref, sortWards, clock } = RG;
 
   /* ---------------------------------------------------------------- ward cards */
-  function WardCards({ data }) {
+  /* The ETA is a straight-line estimate from how fast the river has been rising. It is not a forecast. */
+  function etaPhrase(r) {
+    if (r.eta_hours === null || r.eta_hours === undefined) return null;
+    if (r.eta_hours === 0) return "At or past the flood level";
+    const when = r.eta_hours < 1 ? Math.round(r.eta_hours * 60) + " min" : r.eta_hours + " h";
+    return "Could reach the flood level in about " + when;
+  }
+
+  function RiskLine({ w }) {
+    const r = w.risk;
+    const bits = [];
+    if (r.level_m !== null) bits.push("River " + r.level_m + " m");
+    if (r.rate_m_per_h !== null && r.rate_m_per_h > 0) bits.push("rising " + r.rate_m_per_h + " m/h");
+    if (r.rain_mm_h !== null) bits.push("rain " + r.rain_mm_h + " mm/h");
+    if (r.water_reports) bits.push(r.water_reports + " home" + (r.water_reports === 1 ? "" : "s") + " report water");
+    const eta = etaPhrase(r);
+    if (!bits.length && !eta) return html`<div className="risk-line muted">No readings yet.</div>`;
+    return html`<div className="risk-line">
+      ${bits.join(" · ")}
+      ${eta ? html`<div><b>${eta}</b> <span className="muted">(estimate, not a forecast)</span></div>` : null}
+    </div>`;
+  }
+
+  function WardCard({ w, onAlert, onReping, onAuto }) {
+    const state = w.risk_state.toLowerCase();
+    return html`<div className=${"ward-card " + state}>
+      <div className="ward-top">
+        <span className="ward-name">${shortWard(w.name)}</span>
+        <${Pill} tone=${state}>${w.risk_state}<//>
+      </div>
+      ${w.manual ? html`<div className="muted ward-manual">Set by hand. <button className="linkish" onClick=${() => onAuto(w)}>Return to automatic</button></div>` : null}
+      <div className="ward-stats">
+        <div><b>${w.households}</b><span>households</span></div>
+        <div><b>${w.replied}</b><span>replied</span></div>
+        <div><b>${w.waiting}</b><span>waiting</span></div>
+        <div><b>${w.silent}</b><span>silent</span></div>
+      </div>
+      <${RiskLine} w=${w} />
+      ${w.unreachable ? html`<div className="ward-flag"><b>WARD UNREACHABLE</b> Most homes are silent or never got the alert.
+        <a href=${"/visit-list/" + w.id} target="_blank" rel="noopener">Print the visit list</a></div>` : null}
+      ${w.not_delivered ? html`<div className="note warn">${w.not_delivered} alert${w.not_delivered === 1 ? "" : "s"} not delivered yet</div>` : null}
+      <div className="ward-actions">
+        ${w.risk_state === "CRITICAL" && !w.alerted_at ? html`<button className="btn btn-danger btn-sm" onClick=${() => onAlert(w)}>Confirm and send alert</button>` : null}
+        ${w.alerted_at ? html`<span className="muted">Alerted at ${clock(w.alerted_at)}</span>` : null}
+        ${w.reping_due ? html`<button className="btn btn-warn btn-sm" onClick=${() => onReping(w)}>Re-ping ${w.reping_due} silent</button>` : null}
+      </div>
+    </div>`;
+  }
+
+  function WardCards({ data, onAlert, onReping, onAuto }) {
     if (!data) return html`<div className="ward-grid"></div>`;
     return html`<div className="ward-grid">
-      ${data.wards.map((w) => {
-        const rows = data.queue.filter((q) => q.ward_id === w.id);
-        const replied = rows.filter((q) => q.status.startsWith("REPLIED")).length;
-        const waiting = rows.filter((q) => q.status === "ALERTED" || q.status === "SILENT").length;
-        const sent = rows.filter((q) => q.status === "DISPATCHED").length;
-        const state = w.risk_state.toLowerCase();
-        return html`<div key=${w.id} className=${"ward-card " + state}>
-          <div className="ward-top">
-            <span className="ward-name">${shortWard(w.name)}</span>
-            <${Pill} tone=${state}>${w.risk_state}<//>
-          </div>
-          <div className="ward-stats">
-            <div><b>${rows.length}</b><span>households</span></div>
-            <div><b>${replied}</b><span>replied</span></div>
-            <div><b>${waiting}</b><span>waiting</span></div>
-            <div><b>${sent}</b><span>volunteer sent</span></div>
-          </div>
-        </div>`;
-      })}
+      ${sortWards(data.wards).map((w) => html`<${WardCard} key=${w.id} w=${w} onAlert=${onAlert} onReping=${onReping} onAuto=${onAuto} />`)}
     </div>`;
   }
 
@@ -34,7 +65,7 @@
   const sevClass = (q) => (q.factors.V >= 5 ? "sev-high" : q.factors.V === 4 ? "sev-mid" : q.factors.V === 3 ? "sev-low" : "");
 
   function HouseholdCard({ q, selected, onSelect }) {
-    const [label, tone] = STATUS[q.status] || [q.status, "muted"];
+    const [label, tone] = statusOf(q);
     const choose = () => onSelect(q.id);
     return html`<div data-flip=${q.id} className=${"hh " + sevClass(q) + (selected ? " selected" : "")}
         role="button" tabIndex="0" onClick=${choose}
@@ -75,7 +106,7 @@
   /* ---------------------------------------------------------------- the detail sidebar */
   function DetailPanel({ q, candidates, onClose, onDispatch, onMarkSafe }) {
     if (!q) return null;
-    const [label, tone] = STATUS[q.status] || [q.status, "muted"];
+    const [label, tone] = statusOf(q);
     const nearest = candidates.find((c) => c.eligible);
     const f = q.factors;
     return html`<aside className="detail" aria-label="Household details">

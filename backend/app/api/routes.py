@@ -7,6 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from .. import selfcheck
 from ..config import Settings
 from ..db.database import audit, connect, now_iso, set_config
 from ..sms import service
@@ -34,11 +35,14 @@ def health(conn: sqlite3.Connection = Depends(get_conn), settings: Settings = De
     backend = service.active_backend(conn, settings)
     gateway = service.make_gateway(settings).health() if backend == "gateway" else \
         {"ok": None, "detail": "simulator mode, gateway not used"}
+    if backend == "gateway":
+        selfcheck.record_gateway_health(gateway)          # so the outage rule knows when the HUB is the blind one
     last_out = conn.execute("SELECT ts FROM messages WHERE direction='out' AND channel='sms' "
                             "AND delivery_status != 'failed' ORDER BY id DESC LIMIT 1").fetchone()
     return {"time": now_iso(), "backend": backend, "gateway": gateway,
             "last_real_send": last_out["ts"] if last_out else None,
-            "sms_used_24h": service.sms_used_24h(conn), "sms_limit": settings.sms_daily_limit}
+            "sms_used_24h": service.sms_used_24h(conn), "sms_limit": settings.sms_daily_limit,
+            "hub_can_send": selfcheck.hub_can_send(conn, settings)}
 
 
 class BackendIn(BaseModel):
@@ -149,14 +153,24 @@ def simulated_incoming(body: IncomingIn, conn: sqlite3.Connection = Depends(get_
 @router.post("/webhook/gateway")
 async def gateway_webhook(request: Request, settings: Settings = Depends(get_settings)):
     raw = await request.body()
+
+    def reject(outcome: str) -> None:
+        conn = connect(settings.db_path)
+        try:
+            service.log_gateway(conn, "?", "", raw[:40].decode("utf-8", "replace"), outcome)
+        finally:
+            conn.close()
+
     if settings.gateway_signing_key:
         ok = signature_ok(settings.gateway_signing_key, raw,
                           request.headers.get("X-Timestamp", ""), request.headers.get("X-Signature", ""))
         if not ok:
+            await run_in_threadpool(reject, "rejected: wrong signing key")
             raise HTTPException(401, "bad signature")
     try:
         envelope = json.loads(raw)
     except ValueError:
+        await run_in_threadpool(reject, "rejected: not JSON")
         raise HTTPException(400, "body is not JSON")
 
     def process() -> str:
@@ -167,6 +181,14 @@ async def gateway_webhook(request: Request, settings: Settings = Depends(get_set
             conn.close()
 
     return {"ok": True, "result": await run_in_threadpool(process)}
+
+
+@router.get("/api/gateway/activity")
+def gateway_activity(limit: int = 25, conn: sqlite3.Connection = Depends(get_conn)):
+    """The newest things the gateway phone sent this hub, and what the hub did with each."""
+    rows = conn.execute("SELECT id, ts, event, sender, text, outcome FROM gateway_log ORDER BY id DESC LIMIT ?",
+                        (max(1, min(limit, 100)),)).fetchall()
+    return [dict(r) for r in rows]
 
 
 @router.post("/api/gateway/register-webhook")

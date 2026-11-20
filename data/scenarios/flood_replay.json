@@ -1,0 +1,26 @@
+{
+  "title": "Netravati rises: Ward 7 goes Watch, then Critical; Ward 12 stays calmer",
+  "note": "Demo data, not a record of a real flood. Levels are metres, rain is mm per hour, times are scenario minutes.",
+  "total_min": 360,
+  "steps": [
+    {"at_min": 0,   "ward_id": "W7",  "river_level_m": 5.2, "rain_mm_h": 6},
+    {"at_min": 0,   "ward_id": "W12", "river_level_m": 3.8, "rain_mm_h": 5},
+    {"at_min": 60,  "ward_id": "W7",  "river_level_m": 5.8, "rain_mm_h": 12},
+    {"at_min": 60,  "ward_id": "W12", "river_level_m": 4.0, "rain_mm_h": 10},
+    {"at_min": 120, "ward_id": "W7",  "river_level_m": 6.5, "rain_mm_h": 22},
+    {"at_min": 120, "ward_id": "W12", "river_level_m": 4.3, "rain_mm_h": 24},
+    {"at_min": 180, "ward_id": "W7",  "river_level_m": 7.2, "rain_mm_h": 30},
+    {"at_min": 180, "ward_id": "W12", "river_level_m": 4.6, "rain_mm_h": 26},
+    {"at_min": 240, "ward_id": "W7",  "river_level_m": 7.9, "rain_mm_h": 38},
+    {"at_min": 240, "ward_id": "W12", "river_level_m": 4.8, "rain_mm_h": 22},
+    {"at_min": 300, "ward_id": "W7",  "river_level_m": 8.4, "rain_mm_h": 41},
+    {"at_min": 300, "ward_id": "W12", "river_level_m": 5.0, "rain_mm_h": 15},
+    {"at_min": 360, "ward_id": "W7",  "river_level_m": 8.6, "rain_mm_h": 36},
+    {"at_min": 360, "ward_id": "W12", "river_level_m": 5.2, "rain_mm_h": 12}
+  ],
+  "events": [
+    {"at_min": 150, "household_id": "H-003", "text": "3 1"},
+    {"at_min": 155, "household_id": "H-002", "text": "3 2"},
+    {"at_min": 160, "household_id": "H-004", "text": "3 2"}
+  ]
+}

@@ -9,7 +9,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from .clock import hub_now_iso
-from .db.database import audit, now_iso
+from .db.database import audit
 from .dispatcher import service as dispatcher
 from .parser.parser import CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply
 from .ranker.weights import load_weights
@@ -87,7 +87,7 @@ def _resident_reply(conn: sqlite3.Connection, household_id: str, parsed) -> None
     )
     if parsed.type == WATER:
         conn.execute("INSERT INTO water_reports(ts, household_id, level) VALUES(?, ?, ?)",
-                     (now_iso(), household_id, parsed.level))
+                     (now, household_id, parsed.level))
     conn.commit()
     audit(conn, "resident", f"reply_{parsed.type.lower()}", {"household": household_id})
     if parsed.type == HELP:                              # the buddy is told at once, on their own page (no SMS)
