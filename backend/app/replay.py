@@ -56,6 +56,8 @@ def start(conn: sqlite3.Connection, settings: Settings, name: str = "flood_repla
              "total_min": scenario["total_min"], "next_step": 0, "next_event": 0, "finished": False}
     set_config(conn, KEY, json.dumps(state))
     audit(conn, "coordinator", "replay_start", {"scenario": name, "duration_s": duration_s})
+    from . import autoassign                    # imported here: autoassign pulls in the dispatcher
+    autoassign.new_episode(conn)                # a new flood: the assigner's panel starts empty
     return status(conn, settings)
 
 

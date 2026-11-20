@@ -21,6 +21,10 @@
 
       ${task.phone ? html`<div className="call-link"><a className="btn" href=${phoneHref(task.phone)}><${Icon} name="phone" size=${16} /> Call the household<//></div>` : null}
 
+      ${task.auto && !task.accepted ? html`<div className="note warn">Assigned automatically. Accept within a few minutes or it goes to the next volunteer.</div>
+        <button className="btn btn-primary btn-wide" disabled=${busy} onClick=${() => onReply("YES")}>Accept: I'm on my way</button>` : null}
+      ${task.auto && task.accepted ? html`<div className="note ok">You accepted this task. Tap Done after you have visited.</div>` : null}
+
       <div className="vol-actions">
         <button className="btn btn-ok" disabled=${busy} onClick=${() => onReply("DONE")}><${Icon} name="check" size=${18} /> Done<//>
         <button className="btn" disabled=${busy} onClick=${() => onReply("CANT")}>I can't go</button>
@@ -37,7 +41,7 @@
       setBusy(true);                                          // one tap is one reply
       try {
         await api.post("/api/volunteer/" + encodeURIComponent(token) + "/reply", { text });
-        setNote(text === "DONE" ? "Thank you. Marked as done." : "Noted. The coordinator will find someone else.");
+        setNote(text === "DONE" ? "Thank you. Marked as done." : text === "YES" ? "Thank you. The coordinator can see you are on your way." : "Noted. The coordinator will find someone else.");
       } catch (err) { setNote(err.message); }
       setBusy(false);
       reload();

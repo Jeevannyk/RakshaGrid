@@ -2,16 +2,17 @@
    right when a household is selected. All data comes from the hub's API and refreshes every few seconds. */
 (function () {
   const { useState, useEffect } = React;
-  const { html, api, usePoll, shortWard, Icon, Pill, Toast, WardCards, QueueList, DetailPanel, MapCard, TasksPage, MessagesPage, ControlsPage } = RG;
+  const { html, api, usePoll, shortWard, Icon, Pill, Toast, WardCards, QueueList, DetailPanel, MapCard, TasksPage, MessagesPage, ControlsPage, SimulationPage } = RG;
 
   const PAGES = [
-    ["overview", "Overview", "overview"],
+    ["dashboard", "Dashboard", "dashboard"],
     ["tasks", "Volunteer tasks", "tasks"],
     ["messages", "Messages", "messages"],
+    ["simulation", "Simulation", "chart"],
     ["controls", "Controls", "controls"],
   ];
-  const TITLES = { overview: "Overview", tasks: "Volunteer tasks", messages: "Messages", controls: "Controls" };
-  const pageFromHash = () => { const h = location.hash.slice(1); return h === "demo" ? "controls" : h in TITLES ? h : "overview"; };   // #demo links keep working
+  const TITLES = { dashboard: "Dashboard", tasks: "Volunteer tasks", messages: "Messages", simulation: "Simulation", controls: "Controls" };
+  const pageFromHash = () => { const h = location.hash.slice(1); return h === "demo" ? "controls" : h === "overview" ? "dashboard" : h in TITLES ? h : "dashboard"; };   // #demo and #overview links keep working
 
   function Sidebar({ page, setPage, openTasks, overdue, status }) {
     return html`<nav className="sidebar" aria-label="Main">
@@ -46,7 +47,8 @@
     const [realInfo, reloadReal] = usePoll(() => api.get("/api/real-recipients"), 15000);
     const [replay, reloadReplay] = usePoll(() => api.get("/api/sim/replay"), 2000);
     const [gwActivity, reloadActivity] = usePoll(() => api.get("/api/gateway/activity?limit=8"), 2000, []);
-    const reloadAll = () => Promise.all([reloadQueue(), reloadTasks(), reloadMessages(), reloadHealth(), reloadReal(), reloadReplay(), reloadActivity()]);
+    const [auto, reloadAuto] = usePoll(() => api.get("/api/autoassign"), 1000);          // 1 s, so the countdown ticks
+    const reloadAll = () => Promise.all([reloadQueue(), reloadTasks(), reloadMessages(), reloadHealth(), reloadReal(), reloadReplay(), reloadActivity(), reloadAuto()]);
 
     const [registry, setRegistry] = useState({ households: null, volunteers: null });
     useEffect(() => {
@@ -92,6 +94,27 @@
     }
 
     const live = !!health && health.backend === "gateway";
+
+    /* automatic assignment is on by default; turning it back ON after a Stop asks first */
+    async function setAuto(changes) {
+      if (changes.enabled === true) {
+        if (!confirm(`Turn automatic volunteer assignment back on?\n\nWhen a ward goes Critical, or a home is silent or asks for help, the nearest free volunteer is sent, most urgent first, after a ${auto ? auto.delay_s : 5} second warning. A volunteer who does not reply YES within ${auto ? auto.ack_timeout_min : 5} minutes is skipped.\n\nReal phones are never automatic, so this sends no real SMS.`)) return;
+      }
+      try {
+        await api.put("/api/autoassign", changes);
+        if (changes.enabled !== undefined) setToast({ tone: "ok", text: changes.enabled ? "Auto-assign is on" : "Auto-assign is off" });
+      } catch (err) { setToast({ tone: "bad", text: err.message }); }
+      reloadAuto(); reloadTasks();
+    }
+    /* Send now: skip the countdown and make the pending assignments immediately */
+    async function sendAutoNow() {
+      try {
+        const r = await api.post("/api/autoassign/send-now", {});
+        setToast({ tone: r.sent ? "ok" : "bad", text: r.sent ? `Sent ${r.sent} assignment${r.sent === 1 ? "" : "s"} now` : "Nothing to send right now" });
+      } catch (err) { setToast({ tone: "bad", text: err.message }); }
+      reloadAuto(); reloadTasks(); reloadQueue();
+    }
+
     const smsNote = (volunteer) => (live && !volunteer.is_simulated ? "This sends 1 real SMS to a real phone." : "No real SMS is sent (simulated).");
 
     const dispatchTo = (q, c) => {
@@ -163,7 +186,7 @@ Alerts, tasks and messages you confirm will go to real phones. Real SMS used tod
           ${scale !== 1 ? html`<${Pill} tone="warn">Demo clock ×${scale}<//>` : null}
         </header>
 
-        <div hidden=${page !== "overview"}>
+        <div hidden=${page !== "dashboard"}>
           ${blind ? html`<div className="hub-banner" role="alert"><b>HUB CAN'T SEND</b> ${health.hub_can_send.problem}.
             Homes may look silent only because the hub cannot reach them, so no ward is being flagged unreachable until this is fixed.</div>` : null}
           <${WardCards} data=${queueData} onAlert=${alertWard} onReping=${repingWard} onAuto=${autoWard} />
@@ -176,17 +199,19 @@ Alerts, tasks and messages you confirm will go to real phones. Real SMS used tod
                 : html`<div className="empty">Loading…</div>`}
             </section>
             <${MapCard} households=${registry.households} volunteers=${registry.volunteers}
-              queue=${queueData ? queueData.queue : null} selectedId=${selectedId} onSelect=${select} visible=${page === "overview"} />
+              queue=${queueData ? queueData.queue : null} selectedId=${selectedId} onSelect=${select} visible=${page === "dashboard"} />
           </div>
         </div>
 
-        ${page === "tasks" ? html`<${TasksPage} tasks=${tasks} onReassign=${reassign} onDone=${markDone} onResend=${resend} />` : null}
+        ${page === "tasks" ? html`<${TasksPage} tasks=${tasks} auto=${auto} onReassign=${reassign} onDone=${markDone} onResend=${resend}
+          onStop=${() => setAuto({ enabled: false })} onTurnOn=${() => setAuto({ enabled: true })} onSendNow=${sendAutoNow} />` : null}
+        ${page === "simulation" ? html`<${SimulationPage} />` : null}
         ${page === "messages" ? html`<${MessagesPage} messages=${messages} activity=${gwActivity} />` : null}
         ${page === "controls" ? html`<${ControlsPage} queueData=${queueData} selected=${selected} tasks=${tasks} health=${health}
-            realInfo=${realInfo} replay=${replay} onAct=${act} onSwitchMode=${switchMode} onSendReal=${sendReal} />` : null}
+            realInfo=${realInfo} replay=${replay} auto=${auto} onSetAuto=${setAuto} onAct=${act} onSwitchMode=${switchMode} onSendReal=${sendReal} />` : null}
       </main>
 
-      ${page === "overview" && selected
+      ${page === "dashboard" && selected
         ? html`<${DetailPanel} q=${selected} candidates=${candidates} onClose=${() => setSelectedId(null)}
             onDispatch=${dispatchTo} onMarkSafe=${markSafe} />` : null}
 

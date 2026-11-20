@@ -152,6 +152,6 @@ def test_ways_to_say_cant(text):
     assert parse_reply(text, "volunteer").type == CANT
 
 
-@pytest.mark.parametrize("text", ["not done", "no problem", "ok", "1", "", "on my way", "HELP"])
+@pytest.mark.parametrize("text", ["not done", "no problem", "ok but cant", "1", "", "on my way", "HELP"])   # a plain "ok" now means ACCEPT
 def test_things_that_must_not_count(text):
     assert parse_reply(text, "volunteer").type == UNKNOWN                       # "not done" is never read as DONE

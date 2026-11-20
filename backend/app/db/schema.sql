@@ -104,7 +104,20 @@ CREATE TABLE IF NOT EXISTS tasks (
     reason_text   TEXT,
     closed_ts     TEXT,
     distance_km   REAL,                                     -- volunteer's base to the household, straight line
-    notice_message_id INTEGER                               -- the task SMS (messages.id), for its delivery status
+    notice_message_id INTEGER,                              -- the task SMS (messages.id), for its delivery status
+    accepted_ts   TEXT,                                     -- the volunteer's YES (hub time); NULL until they accept
+    auto          INTEGER NOT NULL DEFAULT 0,               -- 1: assigned by the automatic assigner, not by a click
+    accept_due_real REAL                                    -- simulated volunteers only: wall-clock second they will say YES
+);
+
+-- Assignments the automatic assigner has decided on and is about to make (a few seconds' notice, so it can be seen).
+CREATE TABLE IF NOT EXISTS auto_pending (
+    household_id  TEXT PRIMARY KEY REFERENCES households(id),
+    volunteer_id  TEXT NOT NULL REFERENCES volunteers(id),
+    distance_km   REAL,
+    reason        TEXT,
+    created_real  REAL,                                     -- wall-clock seconds, for the countdown bar
+    due_real      REAL NOT NULL                             -- wall-clock seconds (not hub time): the countdown the coordinator sees
 );
 
 -- What a household's buddy is told, shown on the buddy's page (no SMS is ever sent to a buddy).

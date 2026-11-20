@@ -201,12 +201,18 @@ def _who(message: dict) -> str:
 
 def handle_gateway_event(conn: sqlite3.Connection, envelope: dict) -> str:
     """One webhook from the gateway app: a reply (sms:received) or a delivery report."""
-    event = envelope.get("event", "")
-    p = envelope.get("payload") or {}
+    event = envelope.get("event")
+    event = event if isinstance(event, str) else ""                  # the phone is trusted, the shape of its JSON is not
+    p = envelope.get("payload")
+    p = p if isinstance(p, dict) else {}
     sender = p.get("sender") or p.get("phoneNumber") or p.get("recipient") or ""
+    sender = sender if isinstance(sender, str) else str(sender)
     text = p.get("message") or ""
+    text = text if isinstance(text, str) else str(text)
+    event_id = envelope.get("id")
+    event_id = event_id if event_id is None or isinstance(event_id, str) else str(event_id)
 
-    if not claim_event(conn, envelope.get("id")):
+    if not claim_event(conn, event_id):
         log_gateway(conn, event, sender, text, "duplicate: already handled, ignored")
         return "duplicate"
 
@@ -224,7 +230,8 @@ def handle_gateway_event(conn: sqlite3.Connection, envelope: dict) -> str:
         status = event.split(":")[1]
         gw_id = p.get("messageId") or p.get("id")
         if gw_id:
-            apply_status(conn, gw_id, status, p.get("reason") if status == "failed" else None)
+            reason = p.get("reason") if status == "failed" else None
+            apply_status(conn, str(gw_id), status, reason if reason is None or isinstance(reason, str) else str(reason))
         log_gateway(conn, event, sender, "", f"{status} report")
         return status
     log_gateway(conn, event, sender, text, "ignored: not an event the hub uses")

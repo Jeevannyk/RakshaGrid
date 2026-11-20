@@ -54,6 +54,14 @@ def never_reach_a_real_phone(monkeypatch):
     monkeypatch.setattr(service, "make_gateway", refuse)
 
 
+@pytest.fixture(autouse=True)
+def automation_is_opt_in_for_tests(monkeypatch):
+    """The hub ships with automatic assignment ON. Most tests exercise manual dispatch and a precise world, so
+    they run with it off; the tests in test_autoassign.py switch it on (or restore the shipped default) themselves."""
+    from app import autoassign
+    monkeypatch.setitem(autoassign.DEFAULTS, "enabled", False)
+
+
 @pytest.fixture
 def phone():
     return FakeGatewayPhone()

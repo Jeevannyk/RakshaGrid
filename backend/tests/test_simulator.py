@@ -36,7 +36,9 @@ def test_fresh_registry_ranks_by_vulnerability_alone(hub):
     hub.post("/api/sim/reset")
     q = queue(hub)
     assert len(q) == 36
-    assert q["H-014"]["score"] == 5.0 and q["H-014"]["reason"].startswith("bedridden")     # nobody has replied to anything
+    assert q["H-014"]["score"] == 5.37 and q["H-014"]["reason"] == "bedridden + elderly alone"   # 5 + 0.1 x 3 + age 82 (0.066); nobody has replied
+    assert q["H-006"]["score"] == 5.08                                                      # bedridden alone, age 87: only the age bonus
+    assert q["H-014"]["rank"] < q["H-006"]["rank"]                                          # the extra flag outweighs the extra five years
     assert q["H-014"]["rank"] <= 7                                                          # the bedridden are at the top
 
 
@@ -44,8 +46,8 @@ def test_critical_ward_and_two_hours_of_silence_gives_the_plan_example(hub):
     prepare(hub)
     hub.post("/api/sim/clock", json={"advance_hours": 2})
     lakshmi = queue(hub)["H-014"]
-    assert abs(lakshmi["score"] - 40) < 0.1
-    assert lakshmi["reason"] == "bedridden · Critical · silent 2 h"
+    assert abs(lakshmi["score"] - 42.93) < 0.1                                              # 5.366 x 4 x 2.0
+    assert lakshmi["reason"] == "bedridden + elderly alone · Critical · silent 2 h"
 
 
 def test_alerting_a_ward_sends_no_sms_and_touches_only_that_ward(hub):
@@ -61,7 +63,7 @@ def test_help_reply_updates_the_household_and_the_queue(hub):
     assert msg["parsed_type"] == "HELP" and msg["channel"] == "sim" and msg["role"] == "resident"
     ramesh = queue(hub)["H-005"]
     assert ramesh["status"] == "REPLIED_HELP" and ramesh["reason"].startswith("HELP")
-    assert ramesh["score"] == 18.0                                                          # 3 x 4 x 1 x 1.5
+    assert abs(ramesh["score"] - 18.0) < 0.5                                                # about 3 x 4 x 1 x 1.5, plus a small age bonus
 
 
 def test_safe_reply_lowers_priority_but_keeps_the_household_listed(hub):

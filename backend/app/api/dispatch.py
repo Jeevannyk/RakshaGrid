@@ -116,6 +116,7 @@ def volunteer_state(token: str, conn: sqlite3.Connection = Depends(get_conn)):
             "name": h["name"], "age": h["age"], "flags": json.loads(h["vulnerability_flags"]),
             "address": h["address_text"], "landmark": h["landmark"], "ward": ward["name"], "phone": h["phone"],
             "buddy_name": h["buddy_name"],
+            "auto": bool(task["auto"]), "accepted": task["accepted_ts"] is not None,
         }
     history = [dict(r) for r in conn.execute(
         "SELECT t.id, t.status, t.closed_ts, h.name FROM tasks t JOIN households h ON h.id = t.household_id "
@@ -129,7 +130,7 @@ class PageReplyIn(BaseModel):
 
 @router.post("/api/volunteer/{token}/reply")
 def volunteer_reply(token: str, body: PageReplyIn, conn: sqlite3.Connection = Depends(get_conn)):
-    """DONE or CANT from the volunteer's page: the same path as the same words by SMS."""
+    """YES, DONE or CANT from the volunteer's page: the same path as the same words by SMS."""
     v = _volunteer_by_token(conn, token)
     return service.handle_incoming(conn, v["phone"], body.text, channel="page", backend="page")
 

@@ -2,12 +2,13 @@
 the risk engine and any running replay move on.
 
 `tick()` runs whenever the dashboard asks for the queue (every couple of seconds). There is no background
-thread, so what happens is always visible in a request, and nothing in a tick ever sends an SMS.
+thread, so what happens is always visible in a request. A tick sends no SMS, with one exception: the
+automatic assigner (autoassign.py), which does nothing unless the coordinator has switched it on.
 """
 import json
 import sqlite3
 
-from . import alerting, clock, replay, selfcheck
+from . import alerting, autoassign, clock, replay, selfcheck
 from .config import Settings
 from .db.database import audit
 from .dispatcher import service as dispatcher
@@ -78,6 +79,7 @@ def tick(conn: sqlite3.Connection, settings: Settings) -> None:
     newly = _mark_silent(conn, weights["silence_timers"])
     _outage(conn, settings, weights["silence_timers"], weights["outage"])      # judge the whole ward first...
     _tell_buddies(conn, newly)                                                  # ...then decide who needs a separate alarm
+    autoassign.step(conn, settings)                                             # last: it acts on the picture built above
 
 
 def ward_summaries(conn: sqlite3.Connection) -> list[dict]:

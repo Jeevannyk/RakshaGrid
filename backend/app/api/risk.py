@@ -33,10 +33,17 @@ def _alerting(fn, *args):
 
 
 # ------------------------------------------------------------------ risk
+def _risk_view(conn: sqlite3.Connection, ward: sqlite3.Row) -> dict:
+    """The ward's ACTUAL state (a person may have pinned it) with the engine's suggestion alongside, never in its place."""
+    a = engine.assess(conn, ward)
+    return {**a, "ward_id": ward["id"], "state": ward["risk_state"], "manual": bool(ward["manual"]), "suggested_state": a["state"]}
+
+
 @router.get("/api/wards/{ward_id}/risk")
 def get_risk(ward_id: str, conn: sqlite3.Connection = Depends(get_conn)):
-    ward = _ward(conn, ward_id)
-    return {"ward_id": ward_id, "state": ward["risk_state"], "manual": bool(ward["manual"]), **engine.assess(conn, ward)}
+    _ward(conn, ward_id)
+    engine.apply_all(conn)                       # a read must be current: replies and readings since the last refresh count
+    return _risk_view(conn, _ward(conn, ward_id))
 
 
 class ReadingIn(BaseModel):
@@ -54,7 +61,7 @@ def post_reading(body: ReadingIn, conn: sqlite3.Connection = Depends(get_conn)):
     engine.add_reading(conn, body.ward_id, body.rain_mm_h, body.river_level_m, source="manual")
     engine.apply_all(conn)
     ward = _ward(conn, body.ward_id)
-    return {"ward_id": body.ward_id, "state": ward["risk_state"], **engine.assess(conn, ward)}
+    return _risk_view(conn, ward)
 
 
 class WardStateIn(BaseModel):

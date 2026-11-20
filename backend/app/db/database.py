@@ -34,7 +34,9 @@ ADDED_COLUMNS = {
     "households": [("last_reply_type", "TEXT"), ("last_reply_note", "TEXT"),
                    ("water_level", "INTEGER"), ("buddy_verdict", "TEXT"),
                    ("reping_count", "INTEGER NOT NULL DEFAULT 0")],
-    "tasks": [("distance_km", "REAL"), ("notice_message_id", "INTEGER")],
+    "tasks": [("distance_km", "REAL"), ("notice_message_id", "INTEGER"), ("accepted_ts", "TEXT"),
+              ("auto", "INTEGER NOT NULL DEFAULT 0"), ("accept_due_real", "REAL")],
+    "auto_pending": [("created_real", "REAL")],
 }
 
 

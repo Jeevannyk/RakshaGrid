@@ -2,7 +2,7 @@
 
 Residents and caregivers:  1 / SAFE   2 / HELP (free text after it is kept)   3 / WATER [1-3]
 Buddies:                   CHECKED SAFE (or 1)   NEED VOLUNTEER (or 2)
-Volunteers:                DONE   CANT
+Volunteers:                YES (accept an automatic task)   DONE   CANT
 
 Matching ignores case, spaces and punctuation. Kannada keywords are included but still need to be
 checked with a Kannada speaker. Anything else is UNKNOWN: it is kept in the log and changes nothing.
@@ -13,7 +13,7 @@ import unicodedata
 
 SAFE, HELP, WATER = "SAFE", "HELP", "WATER"
 CHECKED_SAFE, NEED_VOLUNTEER = "CHECKED_SAFE", "NEED_VOLUNTEER"
-DONE, CANT, UNKNOWN = "DONE", "CANT", "UNKNOWN"
+DONE, CANT, ACCEPT, UNKNOWN = "DONE", "CANT", "ACCEPT", "UNKNOWN"
 
 # [VERIFY] with a Kannada speaker.
 _KANNADA = {"ಸುರಕ್ಷಿತ": SAFE, "ಸಹಾಯ": HELP, "ನೀರು": WATER}
@@ -60,6 +60,7 @@ def _buddy(tokens: list[str]) -> Parsed:
 
 _DONE_WORDS = {"done", "visited", "completed", "finished", "reached"}
 _CANT_WORDS = {"cant", "cannot", "unable", "busy", "couldnt"}
+_ACCEPT_WORDS = {"yes", "y", "ok", "okay", "accept", "accepted", "omw"}
 
 
 def _volunteer(tokens: list[str]) -> Parsed:
@@ -69,6 +70,9 @@ def _volunteer(tokens: list[str]) -> Parsed:
         return Parsed(DONE, note=" ".join(tokens[1:]))
     if tokens[0] in _CANT_WORDS or joined in _CANT_WORDS:
         return Parsed(CANT, note=" ".join(tokens[1:]))
+    # A YES that also says done/cant ("ok cant") is ambiguous, so it is left UNKNOWN rather than guessed.
+    if tokens[0] in _ACCEPT_WORDS and not any(t in _DONE_WORDS or t in _CANT_WORDS for t in tokens[1:]):
+        return Parsed(ACCEPT, note=" ".join(tokens[1:]))
     return Parsed(UNKNOWN)
 
 

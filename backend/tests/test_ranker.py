@@ -49,6 +49,53 @@ def test_the_most_serious_flag_counts():
     assert top_flag(["something_new"], W) == (None, 1)
 
 
+def test_more_flags_score_higher_within_the_same_tier():
+    one = score(house(["bedridden"]))
+    two = score(house(["bedridden", "elderly_alone"]))          # 5 + 0.1 x 3
+    three = score(house(["bedridden", "elderly_alone", "dementia"]))   # 5 + 0.1 x (3 + 4)
+    assert (one["score"], two["score"], three["score"]) == (5.0, 5.3, 5.7)
+    assert two["reason"] == "bedridden + elderly alone" and three["factors"]["V"] == 5.7
+
+
+def test_a_heavier_extra_flag_counts_for_more_than_a_light_one():
+    assert score(house(["bedridden", "dementia"]))["score"] > score(house(["bedridden", "chronic_illness"]))["score"]
+
+
+def test_extra_flags_never_jump_a_whole_tier():
+    stacked = score(house(["disabled", "infant", "pregnant", "dementia", "elderly_alone", "chronic_illness"]))
+    assert stacked["factors"]["V"] < 5 == score(house(["bedridden"]))["factors"]["V"]     # bonus capped at 0.9
+
+
+def test_duplicate_and_unknown_flags_add_nothing():
+    assert score(house(["bedridden", "bedridden", "something_new"]))["score"] == 5.0
+
+
+def test_the_bonus_can_be_tuned_or_switched_off():
+    off = copy.deepcopy(W)
+    off["compound"]["per_point"] = 0
+    assert score_household(house(["bedridden", "dementia"]), "NORMAL", NOW, off)["score"] == 5.0
+
+
+def test_the_older_of_two_otherwise_identical_people_ranks_higher():
+    old = score(house(["bedridden"], age=87))                   # 5 + 0.003 x 27 = 5.081
+    young = score(house(["bedridden"], age=69))                 # 5 + 0.003 x 9  = 5.027
+    assert old["factors"]["V"] == 5.081 and young["factors"]["V"] == 5.027
+    assert old["score"] > young["score"]
+    assert score(house(["bedridden"], age=50))["score"] == 5.0 == score(house(["bedridden"]))["score"]   # under 60 or unknown: nothing
+
+
+def test_age_is_capped_and_never_overtakes_a_flag_or_a_tier():
+    assert score(house(["bedridden"], age=120))["factors"]["V"] == 5.09                   # cap 0.09
+    assert score(house(["disabled"], age=120))["factors"]["V"] < 5.0                      # still below a lone bedridden
+    assert score(house(["bedridden", "chronic_illness"], age=60))["score"] > score(house(["bedridden"], age=120))["score"]   # a flag beats any age
+
+
+def test_age_can_be_tuned_or_switched_off():
+    off = copy.deepcopy(W)
+    off["age"]["per_year"] = 0
+    assert score_household(house(["bedridden"], age=90), "NORMAL", NOW, off)["score"] == 5.0
+
+
 def test_silence_is_capped_at_six_hours():
     six = score(house([], status="ALERTED", last_delivered_at=ago(hours=6)))
     ten = score(house([], status="ALERTED", last_delivered_at=ago(hours=10)))

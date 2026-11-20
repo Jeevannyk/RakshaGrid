@@ -1,7 +1,7 @@
 """The SMS parser. Pure text in, meaning out: no database and no SMS."""
 import pytest
 
-from app.parser.parser import (CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply)
+from app.parser.parser import (ACCEPT, CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply)
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -43,10 +43,25 @@ def test_buddy_replies(text, expected):
 
 @pytest.mark.parametrize("text, expected", [
     ("DONE", DONE), ("done, visited", DONE), ("CANT", CANT), ("can't", CANT), ("Cannot", CANT),
-    ("ok", UNKNOWN), ("1", UNKNOWN),
+    ("1", UNKNOWN), ("maybe", UNKNOWN),
 ])
 def test_volunteer_replies(text, expected):
     assert parse_reply(text, "volunteer").type == expected
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("YES", ACCEPT), ("yes!", ACCEPT), ("ok", ACCEPT), ("Okay, on my way", ACCEPT), ("accept", ACCEPT), ("omw", ACCEPT),
+    ("ok done", DONE),                                      # the older two-word form still means DONE
+    ("ok cant", UNKNOWN), ("yes but cant", UNKNOWN),        # ambiguous: changes nothing rather than guess
+    ("no", UNKNOWN),
+])
+def test_volunteer_accept(text, expected):
+    assert parse_reply(text, "volunteer").type == expected
+
+
+def test_yes_means_nothing_from_a_resident_or_buddy():
+    assert parse_reply("yes", "resident").type == UNKNOWN
+    assert parse_reply("yes", "buddy").type == UNKNOWN
 
 
 def test_a_resident_word_means_nothing_from_a_volunteer():

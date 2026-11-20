@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from .clock import hub_now_iso
 from .db.database import audit
 from .dispatcher import service as dispatcher
-from .parser.parser import CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply
+from .parser.parser import ACCEPT, CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply
 from .ranker.weights import load_weights
 from .sms import service
 
@@ -51,7 +51,7 @@ def apply_incoming(conn: sqlite3.Connection, message: dict) -> None:
     if parsed.type == UNKNOWN:
         return                                          # kept in the log, changes nothing
 
-    if role == "volunteer" and message["volunteer_id"] and parsed.type in (DONE, CANT):
+    if role == "volunteer" and message["volunteer_id"] and parsed.type in (DONE, CANT, ACCEPT):
         _volunteer_reply(conn, message["volunteer_id"], parsed.type)
     elif not message["household_id"]:
         return
@@ -64,12 +64,14 @@ def apply_incoming(conn: sqlite3.Connection, message: dict) -> None:
 
 
 def _volunteer_reply(conn: sqlite3.Connection, volunteer_id: str, kind: str) -> None:
-    """DONE closes the volunteer's open task; CANT hands it back to the coordinator. No SMS is sent either way."""
+    """YES accepts the volunteer's open task; DONE closes it; CANT hands it back. No SMS is sent for any of them."""
     task = dispatcher.open_task_for_volunteer(conn, volunteer_id)
     if task is None:
         audit(conn, "volunteer", f"{kind.lower()}_without_task", {"volunteer": volunteer_id})
         return
-    if kind == DONE:
+    if kind == ACCEPT:
+        dispatcher.accept_task(conn, task["id"])
+    elif kind == DONE:
         dispatcher.complete_task(conn, task["id"], "volunteer")
     else:
         dispatcher.decline_task(conn, task["id"])

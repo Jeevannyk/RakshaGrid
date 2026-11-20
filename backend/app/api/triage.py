@@ -8,7 +8,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .. import clock, silence
+from .. import autoassign, clock, silence
 from ..config import Settings
 from ..db.database import audit
 from ..ranker.queue import build_queue
@@ -35,8 +35,11 @@ def get_weights(conn: sqlite3.Connection = Depends(get_conn)):
 
 @router.put("/api/ranking/weights")
 def put_weights(overrides: dict, conn: sqlite3.Connection = Depends(get_conn)):
-    """Tune the ranking without touching code, e.g. {"risk": {"CRITICAL": 5}}."""
-    weights = save_weights(conn, overrides)
+    """Tune the ranking without touching code, e.g. {"risk": {"CRITICAL": 5}}. A wrong type or a negative number is refused."""
+    try:
+        weights = save_weights(conn, overrides)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
     audit(conn, "coordinator", "set_ranking_weights", overrides)
     return weights
 
@@ -140,4 +143,5 @@ def sim_reset(conn: sqlite3.Connection = Depends(get_conn)):
     conn.commit()
     clock.reset(conn)
     audit(conn, "simulator", "reset", None)
+    autoassign.new_episode(conn)                                  # also clears anything the assigner had queued
     return {"ok": True}

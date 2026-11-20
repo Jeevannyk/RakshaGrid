@@ -5,10 +5,12 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import replies
+from . import autoassign, replies
+from .api.autoassign import router as autoassign_router
 from .api.dispatch import router as dispatch_router
 from .api.risk import router as risk_router
 from .api.routes import router
+from .api.simulation import router as simulation_router
 from .api.triage import router as triage_router
 from .config import Settings, load_settings
 from .db.database import connect, init_schema, set_config
@@ -26,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             seed_if_empty(conn, settings)
             sync_real_phones(conn, settings)
             sync_seed_vulnerabilities(conn, settings)
+            autoassign.new_episode(conn)         # a restart is a fresh run: no stale countdowns or old events
             # local.json is the boss at every start: edit the line, restart, done.
             # The dashboard button still flips it for the running session only.
             set_config(conn, "sms_backend", settings.sms_backend)
@@ -38,7 +41,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(triage_router)
     app.include_router(dispatch_router)
+    app.include_router(autoassign_router)
     app.include_router(risk_router)
+    app.include_router(simulation_router)
     replies.install()                       # incoming messages now update the registry and the ranking
 
     if settings.web_dir.exists():

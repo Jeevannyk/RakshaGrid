@@ -172,6 +172,9 @@ async def gateway_webhook(request: Request, settings: Settings = Depends(get_set
     except ValueError:
         await run_in_threadpool(reject, "rejected: not JSON")
         raise HTTPException(400, "body is not JSON")
+    if not isinstance(envelope, dict):
+        await run_in_threadpool(reject, "rejected: not a JSON object")
+        raise HTTPException(400, "body is not a JSON object")
 
     def process() -> str:
         conn = connect(settings.db_path)

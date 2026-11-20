@@ -4,27 +4,25 @@
   const { useRef } = React;
   const { html, useFlip, Icon, Pill, statusOf, shortWard, words, phoneHref, sortWards, clock } = RG;
 
-  /* ---------------------------------------------------------------- ward cards */
+  /* ---------------------------------------------------------------- ward tiles */
   /* The ETA is a straight-line estimate from how fast the river has been rising. It is not a forecast. */
-  function etaPhrase(r) {
+  function etaText(r) {
     if (r.eta_hours === null || r.eta_hours === undefined) return null;
-    if (r.eta_hours === 0) return "At or past the flood level";
-    const when = r.eta_hours < 1 ? Math.round(r.eta_hours * 60) + " min" : r.eta_hours + " h";
-    return "Could reach the flood level in about " + when;
+    if (r.eta_hours === 0) return "At flood level";
+    return "ETA ~" + (r.eta_hours < 1 ? Math.round(r.eta_hours * 60) + " min" : r.eta_hours + " h");
   }
 
   function RiskLine({ w }) {
     const r = w.risk;
     const bits = [];
-    if (r.level_m !== null) bits.push("River " + r.level_m + " m");
-    if (r.rate_m_per_h !== null && r.rate_m_per_h > 0) bits.push("rising " + r.rate_m_per_h + " m/h");
-    if (r.rain_mm_h !== null) bits.push("rain " + r.rain_mm_h + " mm/h");
-    if (r.water_reports) bits.push(r.water_reports + " home" + (r.water_reports === 1 ? "" : "s") + " report water");
-    const eta = etaPhrase(r);
-    if (!bits.length && !eta) return html`<div className="risk-line muted">No readings yet.</div>`;
+    if (r.level_m !== null) bits.push("River " + r.level_m + " m" + (r.rate_m_per_h > 0 ? " ↑" + r.rate_m_per_h + "/h" : ""));
+    if (r.rain_mm_h !== null) bits.push("Rain " + r.rain_mm_h + " mm/h");
+    if (r.water_reports) bits.push(r.water_reports + " water report" + (r.water_reports === 1 ? "" : "s"));
+    const eta = etaText(r);
+    if (!bits.length && !eta) return html`<div className="risk-line muted">No readings yet</div>`;
     return html`<div className="risk-line">
       ${bits.join(" · ")}
-      ${eta ? html`<div><b>${eta}</b> <span className="muted">(estimate, not a forecast)</span></div>` : null}
+      ${eta ? html`<div><span className="risk-eta">${eta}</span> <span className="muted" title="A straight-line estimate, not a forecast">estimate</span></div>` : null}
     </div>`;
   }
 
@@ -35,21 +33,22 @@
         <span className="ward-name">${shortWard(w.name)}</span>
         <${Pill} tone=${state}>${w.risk_state}<//>
       </div>
-      ${w.manual ? html`<div className="muted ward-manual">Set by hand. <button className="linkish" onClick=${() => onAuto(w)}>Return to automatic</button></div>` : null}
-      <div className="ward-stats">
-        <div><b>${w.households}</b><span>households</span></div>
-        <div><b>${w.replied}</b><span>replied</span></div>
-        <div><b>${w.waiting}</b><span>waiting</span></div>
-        <div><b>${w.silent}</b><span>silent</span></div>
-      </div>
-      <${RiskLine} w=${w} />
-      ${w.unreachable ? html`<div className="ward-flag"><b>WARD UNREACHABLE</b> Most homes are silent or never got the alert.
-        <a href=${"/visit-list/" + w.id} target="_blank" rel="noopener">Print the visit list</a></div>` : null}
-      ${w.not_delivered ? html`<div className="note warn">${w.not_delivered} alert${w.not_delivered === 1 ? "" : "s"} not delivered yet</div>` : null}
-      <div className="ward-actions">
-        ${w.risk_state === "CRITICAL" && !w.alerted_at ? html`<button className="btn btn-danger btn-sm" onClick=${() => onAlert(w)}>Confirm and send alert</button>` : null}
-        ${w.alerted_at ? html`<span className="muted">Alerted at ${clock(w.alerted_at)}</span>` : null}
-        ${w.reping_due ? html`<button className="btn btn-warn btn-sm" onClick=${() => onReping(w)}>Re-ping ${w.reping_due} silent</button>` : null}
+      <div className="ward-body">
+        <div className="ward-stats">
+          <div><b>${w.households}</b><span>homes</span></div>
+          <div><b>${w.replied}</b><span>replied</span></div>
+          <div><b>${w.waiting}</b><span>waiting</span></div>
+          <div className=${w.silent ? "hot" : ""}><b>${w.silent}</b><span>silent</span></div>
+        </div>
+        <${RiskLine} w=${w} />
+        ${w.manual ? html`<div className="ward-manual muted">Set by hand · <button className="linkish" onClick=${() => onAuto(w)}>back to automatic</button></div>` : null}
+        ${w.unreachable ? html`<div className="ward-flag"><b>WARD UNREACHABLE</b><a href=${"/visit-list/" + w.id} target="_blank" rel="noopener">Print visit list</a></div>` : null}
+        ${w.not_delivered ? html`<div className="note warn">${w.not_delivered} alert${w.not_delivered === 1 ? "" : "s"} not delivered</div>` : null}
+        <div className="ward-actions">
+          ${w.risk_state === "CRITICAL" && !w.alerted_at ? html`<button className="btn btn-danger" onClick=${() => onAlert(w)}>Confirm and send alert</button>` : null}
+          ${w.alerted_at ? html`<span className="muted">Alerted ${clock(w.alerted_at)}</span>` : null}
+          ${w.reping_due ? html`<button className="btn btn-warn btn-sm" onClick=${() => onReping(w)}>Re-ping ${w.reping_due} silent</button>` : null}
+        </div>
       </div>
     </div>`;
   }
@@ -62,7 +61,7 @@
   }
 
   /* ---------------------------------------------------------------- the queue */
-  const sevClass = (q) => (q.factors.V >= 5 ? "sev-high" : q.factors.V === 4 ? "sev-mid" : q.factors.V === 3 ? "sev-low" : "");
+  const sevClass = (q) => (q.factors.V >= 5 ? "sev-high" : q.factors.V >= 4 ? "sev-mid" : q.factors.V >= 3 ? "sev-low" : "");
 
   function HouseholdCard({ q, selected, onSelect }) {
     const [label, tone] = statusOf(q);
@@ -83,7 +82,7 @@
         </div>
       </div>
       <div className="hh-side">
-        <div className="score">${q.score.toFixed(1)}</div>
+        <div className="score">${+q.score.toFixed(2)}</div>
         <${Pill} tone=${tone}>${label}<//>
       </div>
     </div>`;
@@ -120,14 +119,14 @@
 
       <div className="detail-status">
         <${Pill} tone=${tone}>${label}<//>
-        <span className="score-big">${q.score.toFixed(1)}</span>
+        <span className="score-big">${+q.score.toFixed(2)}</span>
       </div>
       <div className="chips">${q.reason.split(" · ").map((r, i) => html`<span key=${i} className="chip">${r}</span>`)}</div>
 
       <section>
         <h3>Why this rank</h3>
         <div className="factors">
-          <div className="factor" title="Vulnerability"><b>${f.V}</b><span>need</span></div>
+          <div className="factor" title="Vulnerability"><b>${+f.V.toFixed(2)}</b><span>need</span></div>
           <div className="factor" title="Ward risk"><b>${f.R}</b><span>ward risk</span></div>
           <div className="factor" title="Time silent"><b>${f.T}</b><span>silence</span></div>
           <div className="factor" title="Effect of their reply"><b>${f.reply}</b><span>reply</span></div>
@@ -146,14 +145,14 @@
 
       <section>
         <h3>Send a volunteer</h3>
-        ${q.status === "CLOSED" ? html`<div className="note">This household is closed.</div>` : null}
-        ${q.status === "DISPATCHED" ? html`<div className="note">A volunteer is on the way. See Tasks.</div>` : null}
-        ${q.status === "ESCALATED" ? html`<div className="note warn">The volunteer could not go. Choose someone else.</div>` : null}
+        ${q.status === "CLOSED" ? html`<div className="note">Closed</div>` : null}
+        ${q.status === "DISPATCHED" ? html`<div className="note">Volunteer on the way (see Volunteer tasks)</div>` : null}
+        ${q.status === "ESCALATED" ? html`<div className="note warn">Volunteer could not go. Pick another.</div>` : null}
         ${q.status !== "CLOSED" && q.status !== "DISPATCHED" ? candidates.map((c) => html`
           <div key=${c.id} className="cand">
             <div className="who">
               <b>${c.name}</b>
-              <span>${c.distance_km} km away · ${c.is_simulated ? "simulated" : "real phone"}${c.busy ? " · on a task" : ""}${c.declined ? " · could not go earlier" : ""}</span>
+              <span>${c.distance_km} km · ${c.is_simulated ? "simulated" : "real phone"}${c.busy ? " · on a task" : ""}${c.declined ? " · could not go" : ""}</span>
             </div>
             <button className=${"btn btn-sm " + (c === nearest ? "btn-primary" : "")} disabled=${c.busy || !c.available}
               onClick=${() => onDispatch(q, c)}>${c === nearest ? "Dispatch nearest" : "Dispatch"}</button>

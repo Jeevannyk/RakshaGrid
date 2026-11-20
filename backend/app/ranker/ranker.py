@@ -25,6 +25,26 @@ def top_flag(flags: list[str], weights: dict) -> tuple[str | None, int]:
     return best, table[best]
 
 
+def age_bonus(age: int | None, weights: dict) -> float:
+    rule = weights["age"]
+    if not age or age <= rule["from_age"]:
+        return 0.0
+    return min(rule["cap"], rule["per_year"] * (age - rule["from_age"]))
+
+
+def vulnerability(flags: list[str], weights: dict, age: int | None = None) -> tuple[str | None, float, list[str]]:
+    """(top flag, V, the other known flags). V is the top flag's value, plus a small capped bonus for each
+    other flag (its own value x per_point), plus a smaller capped bonus for age. So a bedridden person who
+    also lives alone scores above one who is only bedridden, and the older of two otherwise identical people
+    scores above the younger, without either ever overtaking the next tier up (flags < 0.9, age < 0.1)."""
+    top, v = top_flag(flags, weights)
+    table = weights["vulnerability"]
+    others = [f for f in dict.fromkeys(flags) if f in table and f != top] if top else []
+    rule = weights["compound"]
+    bonus = min(rule["cap"], rule["per_point"] * sum(table[f] for f in others))
+    return top, round(v + bonus + age_bonus(age, weights), 3), others
+
+
 def silent_hours(h: dict, now: datetime, weights: dict) -> float:
     """How long the household has gone without a sign of life since the alert reached it.
 
@@ -78,8 +98,8 @@ def _duration(hours: float) -> str:
 
 
 def score_household(h: dict, ward_state: str, now: datetime, weights: dict) -> dict:
-    flag, v = top_flag(h["vulnerability_flags"], weights)
-    r = weights["risk"].get(ward_state, weights["risk"]["NORMAL"])
+    flag, v, others = vulnerability(h["vulnerability_flags"], weights, h.get("age"))
+    r =weights["risk"].get(ward_state, weights["risk"]["NORMAL"])
     silent = silent_hours(h, now, weights)
     s = weights["silence"]
     t = 1 + s["per_hour"] * min(silent, s["cap_hours"])
@@ -92,7 +112,7 @@ def score_household(h: dict, ward_state: str, now: datetime, weights: dict) -> d
     if reply_text:
         parts.append(reply_text)
     if flag:
-        parts.append(flag.replace("_", " "))
+        parts.append(" + ".join(f.replace("_", " ") for f in [flag, *others]))
     if ward_state != "NORMAL":
         parts.append(ward_state.capitalize())
     if silent >= 1 / 12:                                # five minutes or more

@@ -5,6 +5,7 @@ without editing code. Anything not overridden keeps the value below.
 """
 import copy
 import json
+import math
 import sqlite3
 
 from ..db.database import get_config, set_config
@@ -13,6 +14,12 @@ DEFAULTS = {
     # V: the highest-scoring vulnerability flag counts. A household with no flag scores "other".
     "vulnerability": {"bedridden": 5, "oxygen_dependent": 5, "disabled": 4, "infant": 4, "pregnant": 4,
                       "dementia": 4, "elderly_alone": 3, "sensory_impaired": 3, "chronic_illness": 2, "other": 1},
+    # Extra flags add to V: per_point x the other flags' own values, capped below 1 so that a home with more
+    # flags is ordered above its tier-mates but never jumps over a tier that is a full point higher.
+    "compound": {"per_point": 0.1, "cap": 0.9},
+    # Age adds per_year for each year over `from_age`, capped, so it orders people with the same flags but is
+    # always smaller than one flag step (0.1) and never changes a tier. No recorded age adds nothing.
+    "age": {"from_age": 60, "per_year": 0.003, "cap": 0.09},
     # R: how dangerous the ward is right now.
     "risk": {"NORMAL": 1, "WATCH": 2, "CRITICAL": 4},
     # T = 1 + per_hour * min(silent_hours, cap_hours)
@@ -45,18 +52,56 @@ def _merge(base: dict, over: dict) -> dict:
     return base
 
 
+def check_weights(over, base: dict = DEFAULTS, strict: bool = True, path: str = "") -> dict:
+    """The valid part of `over`, shaped like `base`. Unknown keys are dropped. A wrong type, or a number that is not
+    finite, negative or silly, raises ValueError when `strict` (a request) and is silently skipped when not (what is
+    already stored, so one bad saved value can never break the ranking)."""
+    if not isinstance(over, dict):
+        if strict:
+            raise ValueError(f"{path or 'weights'} must be an object")
+        return {}
+    out = {}
+    for key, value in over.items():
+        if key not in base:
+            continue
+        where = f"{path}.{key}" if path else str(key)
+        default = base[key]
+        try:
+            if isinstance(default, dict):
+                out[key] = check_weights(value, default, strict, where)
+            elif isinstance(default, list):
+                if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+                    raise ValueError(f"{where} must be a list of names")
+                out[key] = value
+            else:
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1000:
+                    raise ValueError(f"{where} must be a number from 0 to 1000")
+                out[key] = value
+        except ValueError:
+            if strict:
+                raise
+    return out
+
+
 def load_weights(conn: sqlite3.Connection) -> dict:
     weights = copy.deepcopy(DEFAULTS)
     saved = get_config(conn, "ranking_weights")
     if saved:
-        _merge(weights, json.loads(saved))
+        try:
+            _merge(weights, check_weights(json.loads(saved), strict=False))
+        except ValueError:                                   # the stored text is not even JSON: use the defaults
+            pass
     return weights
 
 
 def save_weights(conn: sqlite3.Connection, overrides: dict) -> dict:
-    """Merge `overrides` into the stored ones. Unknown keys are ignored."""
-    current = json.loads(get_config(conn, "ranking_weights", "{}") or "{}")
-    _merge_deep(current, overrides)
+    """Merge `overrides` into the stored ones. Unknown keys are ignored; a bad value raises ValueError and saves nothing."""
+    cleaned = check_weights(overrides, strict=True)
+    try:
+        current = check_weights(json.loads(get_config(conn, "ranking_weights", "{}") or "{}"), strict=False)
+    except ValueError:
+        current = {}
+    _merge_deep(current, cleaned)
     set_config(conn, "ranking_weights", json.dumps(current))
     return load_weights(conn)
 
