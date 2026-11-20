@@ -7,6 +7,7 @@ const RakshaMap = (() => {
   let pending = null;
   let households = [], volunteers = [];
   let rankById = {}, scoreById = {};
+  let onSelectCb = null, selectedId = "";
 
   function buildStyle() {
     const flavor = basemaps.namedFlavor("light");
@@ -75,6 +76,13 @@ const RakshaMap = (() => {
         "circle-stroke-width": ["case", ["==", ["get", "real"], 1], 3, 1.5],
       },
     });
+    map.addLayer({                                   // a ring around the household selected in the queue
+      id: "households-selected", type: "circle", source: "households", filter: ["==", ["get", "id"], ""],
+      paint: {
+        "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#1c2330", "circle-stroke-width": 3,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 9, 13, 14, 17, 20],
+      },
+    });
     map.addLayer({
       id: "households-rank", type: "symbol", source: "households", minzoom: 9,
       filter: ["!=", ["get", "rankLabel"], ""],
@@ -102,12 +110,15 @@ const RakshaMap = (() => {
       },
     });
 
+    map.on("click", "households", (e) => onSelectCb && onSelectCb(e.features[0].properties.id));
+    map.on("click", "volunteers", (e) => showPopup(e.lngLat, e.features[0].properties, "volunteers"));
     for (const layer of ["households", "volunteers"]) {
-      map.on("click", layer, (e) => showPopup(e.lngLat, e.features[0].properties, layer));
       map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
     }
+    applySelection();
     ready = true;
+    applySelection();
     if (pending) { const p = pending; pending = null; p(); }
   }
 
@@ -124,7 +135,8 @@ const RakshaMap = (() => {
     new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setDOMContent(box).addTo(map);
   }
 
-  function init(onError) {
+  function init(onError, onSelect) {
+    onSelectCb = onSelect;
     maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
     map = new maplibregl.Map({
       container: "map", style: buildStyle(), center: [82.5, 22.5], zoom: 3.6, maxZoom: 19,
@@ -143,6 +155,18 @@ const RakshaMap = (() => {
     map.getSource("volunteers").setData(volFeatures());
   }
 
+  function applySelection() {
+    if (ready) map.setFilter("households-selected", ["==", ["get", "id"], selectedId]);
+  }
+
+  /* Ring the selected household (id "" clears it). With `fly`, centre the map on it. */
+  function select(id, fly) {
+    selectedId = id || "";
+    applySelection();
+    const h = households.find((x) => x.id === selectedId);
+    if (fly && ready && h) map.easeTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), duration: 300 });
+  }
+
   /* Called with the ranked queue: marks the most urgent households and numbers them on the map. */
   function setQueue(queue) {
     rankById = {}; scoreById = {};
@@ -150,17 +174,17 @@ const RakshaMap = (() => {
     if (ready) map.getSource("households").setData(hhFeatures());
   }
 
-  function showIndia() { map.flyTo({ center: [82.5, 22.5], zoom: 3.6, duration: 1500 }); }
+  function showIndia() { map.easeTo({ center: [82.5, 22.5], zoom: 3.6, duration: 400 }); }
 
   function showWards() {
     const run = () => {
       const pts = households.map((h) => [h.lon, h.lat]).concat(volunteers.map((v) => [v.base_lon, v.base_lat]));
       if (!pts.length) return;
       const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
-      map.fitBounds(b, { padding: 60, maxZoom: 14, duration: 2500 });
+      map.fitBounds(b, { padding: 60, maxZoom: 14, duration: 500 });
     };
     ready ? run() : (pending = run);
   }
 
-  return { init, setData, setQueue, showIndia, showWards };
+  return { init, setData, setQueue, select, showIndia, showWards };
 })();

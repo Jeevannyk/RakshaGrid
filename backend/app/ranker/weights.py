@@ -23,6 +23,8 @@ DEFAULTS = {
     "safe_recheck_hours": 3,
     # Anti-prank limit on real SMS from one number.
     "limits": {"rate_max": 3, "rate_window_min": 10},
+    # A task with no DONE or CANT after this many (hub) minutes is flagged so the coordinator can reassign it.
+    "task_timeout_min": 15,
 }
 
 

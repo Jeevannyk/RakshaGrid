@@ -10,7 +10,8 @@ from datetime import datetime, timedelta, timezone
 
 from .clock import hub_now_iso
 from .db.database import audit, now_iso
-from .parser.parser import CHECKED_SAFE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply
+from .dispatcher import service as dispatcher
+from .parser.parser import CANT, CHECKED_SAFE, DONE, HELP, NEED_VOLUNTEER, SAFE, UNKNOWN, WATER, parse_reply
 from .ranker.weights import load_weights
 from .sms import service
 
@@ -47,16 +48,31 @@ def apply_incoming(conn: sqlite3.Connection, message: dict) -> None:
     parsed = parse_reply(message["body"], role)
     conn.execute("UPDATE messages SET parsed_type = ? WHERE id = ?", (parsed.type, message["id"]))
     conn.commit()
-    if parsed.type == UNKNOWN or not message["household_id"]:
+    if parsed.type == UNKNOWN:
         return                                          # kept in the log, changes nothing
 
-    if role in ("resident", "caregiver") and parsed.type in (SAFE, HELP, WATER):
+    if role == "volunteer" and message["volunteer_id"] and parsed.type in (DONE, CANT):
+        _volunteer_reply(conn, message["volunteer_id"], parsed.type)
+    elif not message["household_id"]:
+        return
+    elif role in ("resident", "caregiver") and parsed.type in (SAFE, HELP, WATER):
         _resident_reply(conn, message["household_id"], parsed)
     elif role == "buddy" and parsed.type in (CHECKED_SAFE, NEED_VOLUNTEER):
         conn.execute("UPDATE households SET buddy_verdict = ? WHERE id = ?", (parsed.type, message["household_id"]))
         conn.commit()
         audit(conn, "buddy", f"buddy_{parsed.type.lower()}", {"household": message["household_id"]})
-    # DONE and CANT from volunteers are parsed and stored; closing tasks arrives with the dispatcher.
+
+
+def _volunteer_reply(conn: sqlite3.Connection, volunteer_id: str, kind: str) -> None:
+    """DONE closes the volunteer's open task; CANT hands it back to the coordinator. No SMS is sent either way."""
+    task = dispatcher.open_task_for_volunteer(conn, volunteer_id)
+    if task is None:
+        audit(conn, "volunteer", f"{kind.lower()}_without_task", {"volunteer": volunteer_id})
+        return
+    if kind == DONE:
+        dispatcher.complete_task(conn, task["id"], "volunteer")
+    else:
+        dispatcher.decline_task(conn, task["id"])
 
 
 def _resident_reply(conn: sqlite3.Connection, household_id: str, parsed) -> None:
@@ -74,6 +90,9 @@ def _resident_reply(conn: sqlite3.Connection, household_id: str, parsed) -> None
                      (now_iso(), household_id, parsed.level))
     conn.commit()
     audit(conn, "resident", f"reply_{parsed.type.lower()}", {"household": household_id})
+    if parsed.type == HELP:                              # the buddy is told at once, on their own page (no SMS)
+        name = conn.execute("SELECT name FROM households WHERE id = ?", (household_id,)).fetchone()["name"]
+        dispatcher.add_buddy_alert(conn, household_id, "HELP", f"{name} has asked for help.")
 
 
 def install() -> None:

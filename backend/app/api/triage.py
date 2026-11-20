@@ -131,6 +131,8 @@ def sim_reset(conn: sqlite3.Connection = Depends(get_conn)):
         "buddy_verdict = NULL")
     conn.execute("UPDATE wards SET risk_state = 'NORMAL', unreachable = 0")
     conn.execute("DELETE FROM water_reports")
+    conn.execute("DELETE FROM tasks")
+    conn.execute("DELETE FROM buddy_alerts")
     conn.commit()
     clock.reset(conn)
     audit(conn, "simulator", "reset", None)

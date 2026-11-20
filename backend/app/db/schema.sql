@@ -96,10 +96,22 @@ CREATE TABLE IF NOT EXISTS tasks (
     household_id  TEXT NOT NULL REFERENCES households(id),
     volunteer_id  TEXT REFERENCES volunteers(id),
     created_ts    TEXT NOT NULL,
-    status        TEXT NOT NULL DEFAULT 'open',             -- open | done | cant | timeout | reassigned
+    status        TEXT NOT NULL DEFAULT 'open',             -- open | done | cant | timeout | cancelled
     reason_text   TEXT,
-    closed_ts     TEXT
+    closed_ts     TEXT,
+    distance_km   REAL,                                     -- volunteer's base to the household, straight line
+    notice_message_id INTEGER                               -- the task SMS (messages.id), for its delivery status
 );
+
+-- What a household's buddy is told, shown on the buddy's page (no SMS is ever sent to a buddy).
+CREATE TABLE IF NOT EXISTS buddy_alerts (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts            TEXT NOT NULL,
+    household_id  TEXT NOT NULL REFERENCES households(id),
+    kind          TEXT NOT NULL,                            -- HELP | DISPATCHED | CLOSED
+    text          TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_buddy_alerts_household ON buddy_alerts(household_id);
 
 CREATE TABLE IF NOT EXISTS audit (
     id       INTEGER PRIMARY KEY AUTOINCREMENT,

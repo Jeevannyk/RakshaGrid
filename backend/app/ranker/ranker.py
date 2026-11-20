@@ -28,12 +28,14 @@ def top_flag(flags: list[str], weights: dict) -> tuple[str | None, int]:
 def silent_hours(h: dict, now: datetime, weights: dict) -> float:
     """How long the household has gone without a sign of life since the alert reached it.
 
-    Starts at delivery, not at send. A SAFE reply resets the clock; HELP and WATER mean the person
-    is in contact, so they are not 'silent'.
+    Starts at delivery, not at send, and keeps counting while a volunteer is sent or sent back: being
+    handed on does not make a silent person any less silent. A SAFE reply resets the clock; HELP and
+    WATER mean the person is in contact, so they are not 'silent'. A household that was never alerted
+    has no delivery time, so it is not silent either.
     """
     reply = h.get("last_reply_type")
     if reply is None:
-        return _hours(h.get("last_delivered_at"), now) if h.get("status") in ("ALERTED", "SILENT") else 0.0
+        return _hours(h.get("last_delivered_at"), now)
     if reply == "SAFE":
         since_reply = _hours(h.get("last_reply_at"), now)
         return since_reply if since_reply >= weights["safe_recheck_hours"] else 0.0
@@ -83,7 +85,10 @@ def score_household(h: dict, ward_state: str, now: datetime, weights: dict) -> d
     t = 1 + s["per_hour"] * min(silent, s["cap_hours"])
     factor, reply_text = reply_factor(h, weights, now)
 
+    dispatched = h.get("status") == "DISPATCHED"
     parts = []
+    if dispatched:
+        parts.append("volunteer sent")
     if reply_text:
         parts.append(reply_text)
     if flag:
@@ -98,12 +103,15 @@ def score_household(h: dict, ward_state: str, now: datetime, weights: dict) -> d
         "reason": " · ".join(parts) if parts else "registered household",
         "factors": {"V": v, "R": r, "T": round(t, 2), "reply": round(factor, 2)},
         "silent_hours": round(silent, 2),
+        "dispatched": dispatched,
     }
 
 
 def rank(rows: list[dict]) -> list[dict]:
-    """Sort scored rows: higher score first; ties go to the more vulnerable, then the longer silence."""
-    ordered = sorted(rows, key=lambda x: (-x["score"], -x["factors"]["V"], -x["silent_hours"], x["id"]))
+    """Sort scored rows. Households a volunteer is already on the way to go below everyone still waiting.
+    Otherwise higher score first; ties go to the more vulnerable, then the longer silence, then the id."""
+    ordered = sorted(rows, key=lambda x: (x.get("dispatched", False), -x["score"], -x["factors"]["V"],
+                                          -x["silent_hours"], x["id"]))
     for i, row in enumerate(ordered, start=1):
         row["rank"] = i
     return ordered

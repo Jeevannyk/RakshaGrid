@@ -32,6 +32,7 @@ ADDED_COLUMNS = {
     "messages": [("segments", "INTEGER NOT NULL DEFAULT 1")],
     "households": [("last_reply_type", "TEXT"), ("last_reply_note", "TEXT"),
                    ("water_level", "INTEGER"), ("buddy_verdict", "TEXT")],
+    "tasks": [("distance_km", "REAL"), ("notice_message_id", "INTEGER")],
 }
 
 

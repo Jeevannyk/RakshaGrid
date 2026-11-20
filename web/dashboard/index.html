@@ -19,86 +19,130 @@
     <span class="chip" id="chip-clock" title="Hub clock. Silence is measured on this clock.">Clock: ...</span>
     <span class="spacer"></span>
     <button id="btn-backend" type="button">Switch backend</button>
+    <button id="btn-demo" type="button" aria-expanded="false" aria-controls="drawer">Demo controls</button>
   </header>
 
-  <main>
-    <section id="map-wrap">
-      <div id="map"></div>
-      <div id="map-tools">
-        <button id="btn-india" type="button">India</button>
-        <button id="btn-wards" type="button">Wards</button>
+  <section id="wards" aria-label="Ward status"></section>
+  <p id="notice" role="status" hidden title="Click to dismiss"></p>
+
+  <main id="grid">
+    <section class="card" id="queue-card">
+      <div class="card-head">
+        <h2>Who to help first</h2>
+        <span class="muted" id="queue-hint">score = vulnerability x ward risk x time silent x reply</span>
       </div>
-      <div id="legend">
-        <span><i class="dot" style="background:#c0392b"></i>bedridden</span>
-        <span><i class="dot" style="background:#e67e22"></i>other vulnerability</span>
-        <span><i class="dot" style="background:#2c7be5"></i>no flag</span>
-        <span><i class="dot vol"></i>volunteer</span>
-        <span><i class="dot ring"></i>real phone</span>
-        <span>#n = rank</span>
+      <div class="scroll">
+        <table id="queue-table">
+          <thead>
+            <tr><th>#</th><th>Household</th><th>Why</th><th>Status</th><th class="num">Score</th></tr>
+          </thead>
+          <tbody id="queue"></tbody>
+        </table>
       </div>
+      <button id="btn-queue-all" type="button" class="link">Show all</button>
     </section>
 
-    <aside id="side">
-      <h2>Ranked queue <small id="queue-hint"></small></h2>
-      <ol id="queue"></ol>
-      <button id="btn-queue-all" type="button" class="link">Show all</button>
-
-      <details id="sim" open>
-        <summary>Simulator (no SMS is sent)</summary>
-        <div class="row">
-          <label for="sim-ward">Ward</label>
-          <select id="sim-ward"></select>
+    <div id="right">
+      <section class="card" id="map-card">
+        <div class="card-head">
+          <h2>Map</h2>
+          <span class="spacer"></span>
+          <button id="btn-india" type="button">India</button>
+          <button id="btn-wards" type="button">Wards</button>
         </div>
-        <div class="row">
-          <button type="button" data-ward-state="NORMAL">Normal</button>
-          <button type="button" data-ward-state="WATCH">Watch</button>
-          <button type="button" data-ward-state="CRITICAL">Critical</button>
-          <button type="button" id="btn-sim-alert" title="Marks the ward's households as alerted now. Sends nothing.">Alert ward (virtual)</button>
+        <div id="map-wrap">
+          <div id="map"></div>
+          <div id="legend">
+            <span><i class="dot" style="background:#c0392b"></i>bedridden</span>
+            <span><i class="dot" style="background:#e67e22"></i>other vulnerability</span>
+            <span><i class="dot" style="background:#2c7be5"></i>no flag</span>
+            <span><i class="dot vol"></i>volunteer</span>
+            <span><i class="dot ring"></i>real phone</span>
+            <span>#n = rank</span>
+          </div>
         </div>
-        <div class="row">
-          <span class="lbl">Clock</span>
-          <button type="button" data-scale="1">x1</button>
-          <button type="button" data-scale="30">x30</button>
-          <button type="button" data-scale="120">x120</button>
-          <button type="button" data-advance="1">+1 h</button>
-          <button type="button" data-advance="2">+2 h</button>
+      </section>
+
+      <section class="card" id="tasks-card">
+        <div class="card-head">
+          <h2>Volunteer tasks</h2>
+          <span class="muted" id="tasks-hint"></span>
         </div>
-        <div class="row">
-          <button type="button" id="btn-sim-reset">Reset scenario</button>
-        </div>
-        <p class="hint">Click a row in the queue to reply for that household.</p>
-      </details>
+        <ul id="tasks"></ul>
+      </section>
 
-      <h2>Message log</h2>
-      <ul id="log"></ul>
-
-      <details id="sms-tools">
-        <summary>SMS tools (real SMS if the backend is REAL)</summary>
-
-        <h2>Send a test SMS</h2>
-        <form id="form-send">
-          <input id="send-to" placeholder="Phone number" required>
-          <input id="send-text" placeholder="Message" required>
-          <button type="submit">Send</button>
-        </form>
-
-        <h2>Send to all real phones</h2>
-        <p id="real-list" class="hint">Loading...</p>
-        <p id="real-msg" class="hint"></p>
-        <form id="form-real">
-          <button type="submit" id="btn-real">Send saved message to all real phones</button>
-        </form>
-
-        <h2>Virtual handset reply</h2>
-        <form id="form-sim">
-          <input id="sim-from" placeholder="Number (e.g. +910000000005)" required>
-          <input id="sim-text" placeholder="1 / 2 / 3 / HELP" required>
-          <button type="submit">Reply</button>
-        </form>
-      </details>
-      <p id="form-msg" role="status"></p>
-    </aside>
+      <section class="card" id="log-card">
+        <div class="card-head"><h2>Message log</h2></div>
+        <ul id="log"></ul>
+      </section>
+    </div>
   </main>
+
+  <aside id="drawer" hidden>
+    <div class="card-head">
+      <h2>Demo controls</h2>
+      <span class="spacer"></span>
+      <button id="btn-drawer-close" type="button">Close</button>
+    </div>
+
+    <h3>Simulated replies (no SMS is sent)</h3>
+    <div id="selected-box" class="box"></div>
+
+    <h3>Simulated volunteer replies (no SMS is sent)</h3>
+    <div id="sim-tasks" class="box"></div>
+
+    <h3>Scenario</h3>
+    <div class="box">
+      <div class="row">
+        <label for="sim-ward">Ward</label>
+        <select id="sim-ward"></select>
+      </div>
+      <div class="row">
+        <button type="button" data-ward-state="NORMAL">Normal</button>
+        <button type="button" data-ward-state="WATCH">Watch</button>
+        <button type="button" data-ward-state="CRITICAL">Critical</button>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-sim-alert" title="Marks the ward's households as alerted now. Sends nothing.">Alert ward (virtual)</button>
+      </div>
+      <div class="row">
+        <span class="muted">Clock</span>
+        <button type="button" data-scale="1">x1</button>
+        <button type="button" data-scale="30">x30</button>
+        <button type="button" data-scale="120">x120</button>
+        <button type="button" data-advance="1">+1 h</button>
+        <button type="button" data-advance="2">+2 h</button>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-sim-reset">Reset scenario</button>
+      </div>
+    </div>
+
+    <h3>SMS tools <span class="muted">(real SMS if the backend is REAL)</span></h3>
+    <div class="box">
+      <h4>Send a test SMS</h4>
+      <form id="form-send">
+        <input id="send-to" placeholder="Phone number" required>
+        <input id="send-text" placeholder="Message" required>
+        <button type="submit">Send</button>
+      </form>
+
+      <h4>Send to all real phones</h4>
+      <p id="real-list" class="muted">Loading...</p>
+      <p id="real-msg" class="muted"></p>
+      <form id="form-real">
+        <button type="submit" id="btn-real">Send saved message to all real phones</button>
+      </form>
+
+      <h4>Virtual handset reply by number</h4>
+      <form id="form-sim">
+        <input id="sim-from" placeholder="Number (e.g. +910000000005)" required>
+        <input id="sim-text" placeholder="1 / 2 / 3 / HELP" required>
+        <button type="submit">Reply</button>
+      </form>
+    </div>
+    <p id="form-msg" role="status"></p>
+  </aside>
 
   <script src="/web/vendor/maplibre/maplibre-gl.js"></script>
   <script src="/web/vendor/pmtiles/pmtiles.js"></script>
