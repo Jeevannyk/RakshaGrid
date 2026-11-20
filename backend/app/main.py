@@ -11,7 +11,7 @@ from .api.routes import router
 from .api.triage import router as triage_router
 from .config import Settings, load_settings
 from .db.database import connect, init_schema, set_config
-from .db.seed import seed_if_empty, sync_real_phones
+from .db.seed import seed_if_empty, sync_real_phones, sync_seed_vulnerabilities
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             init_schema(conn)
             seed_if_empty(conn, settings)
             sync_real_phones(conn, settings)
+            sync_seed_vulnerabilities(conn, settings)
             # local.json is the boss at every start: edit the line, restart, done.
             # The dashboard button still flips it for the running session only.
             set_config(conn, "sms_backend", settings.sms_backend)
@@ -43,7 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def root():
-        return RedirectResponse("/web/dashboard/index.html")
+        return RedirectResponse("/web/app/index.html")
 
     return app
 

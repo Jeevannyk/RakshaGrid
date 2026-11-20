@@ -37,14 +37,16 @@
     "id": "H-003",
     "ward_id": "W7",
     "name": "Padma Poojary",
-    "age": 59,
+    "age": 29,
     "address_text": "Door 9-50, Church Lane",
     "landmark": "near the community hall",
     "lat": 12.852388,
     "lon": 74.839779,
     "phone": "+910000000003",
     "language": "Kannada",
-    "vulnerability_flags": [],
+    "vulnerability_flags": [
+      "pregnant"
+    ],
     "buddy_name": null,
     "buddy_phone": null
   },
@@ -181,7 +183,9 @@
     "lon": 74.833302,
     "phone": "+910000000011",
     "language": "Kannada",
-    "vulnerability_flags": [],
+    "vulnerability_flags": [
+      "sensory_impaired"
+    ],
     "buddy_name": null,
     "buddy_phone": null
   },
@@ -214,7 +218,8 @@
     "phone": "+910000000013",
     "language": "English",
     "vulnerability_flags": [
-      "elderly_alone"
+      "elderly_alone",
+      "dementia"
     ],
     "buddy_name": "Geetha Rahman",
     "buddy_phone": "+910000010013"
@@ -250,7 +255,8 @@
     "phone": "+910000000015",
     "language": "Kannada",
     "vulnerability_flags": [
-      "elderly_alone"
+      "elderly_alone",
+      "dementia"
     ],
     "buddy_name": "Prakash Rai",
     "buddy_phone": "+910000010015"
@@ -310,14 +316,16 @@
     "id": "H-019",
     "ward_id": "W12",
     "name": "Sunanda Saldanha",
-    "age": 68,
+    "age": 31,
     "address_text": "Door 4-82, Temple Road",
     "landmark": "near Ganesh temple",
     "lat": 12.801849,
     "lon": 74.847221,
     "phone": "+910000000019",
     "language": "Kannada",
-    "vulnerability_flags": [],
+    "vulnerability_flags": [
+      "pregnant"
+    ],
     "buddy_name": null,
     "buddy_phone": null
   },
@@ -350,7 +358,8 @@
     "phone": "+910000000021",
     "language": "English",
     "vulnerability_flags": [
-      "elderly_alone"
+      "elderly_alone",
+      "oxygen_dependent"
     ],
     "buddy_name": "Jayanthi Rahman",
     "buddy_phone": "+910000010021"
@@ -488,7 +497,9 @@
     "lon": 74.834265,
     "phone": "+910000000029",
     "language": "Kannada",
-    "vulnerability_flags": [],
+    "vulnerability_flags": [
+      "sensory_impaired"
+    ],
     "buddy_name": null,
     "buddy_phone": null
   },
@@ -572,7 +583,8 @@
     "phone": "+910000000034",
     "language": "Kannada",
     "vulnerability_flags": [
-      "elderly_alone"
+      "elderly_alone",
+      "oxygen_dependent"
     ],
     "buddy_name": "Radha Kotian",
     "buddy_phone": "+910000010034"

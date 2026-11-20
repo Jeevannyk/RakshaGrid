@@ -99,7 +99,7 @@ def _volunteer_by_token(conn: sqlite3.Connection, token: str) -> sqlite3.Row:
 
 @router.get("/v/{token}", include_in_schema=False)
 def volunteer_page(token: str, settings: Settings = Depends(get_settings)):
-    return FileResponse(settings.web_dir / "volunteer" / "index.html")
+    return FileResponse(settings.web_dir / "app" / "volunteer.html")
 
 
 @router.get("/api/volunteer/{token}")

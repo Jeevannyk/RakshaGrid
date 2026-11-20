@@ -42,6 +42,19 @@ def sync_real_phones(conn: sqlite3.Connection, settings: Settings) -> None:
     conn.commit()
 
 
+def sync_seed_vulnerabilities(conn: sqlite3.Connection, settings: Settings) -> None:
+    """Apply each seeded household's vulnerability flags and age on every start.
+
+    The database is only seeded once, so without this a database created earlier would never see
+    vulnerability types added to data/seed/households.json later. The seed file is the source of truth
+    for these two fields in the demo registry.
+    """
+    for h in _read(settings, "households"):
+        conn.execute("UPDATE households SET vulnerability_flags = ?, age = ? WHERE id = ?",
+                     (json.dumps(h.get("vulnerability_flags", [])), h.get("age"), h["id"]))
+    conn.commit()
+
+
 def seed_if_empty(conn: sqlite3.Connection, settings: Settings) -> bool:
     """Returns True when it loaded data, False when the registry already existed."""
     if conn.execute("SELECT COUNT(*) FROM wards").fetchone()[0]:

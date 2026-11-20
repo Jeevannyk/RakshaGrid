@@ -11,8 +11,8 @@ from ..db.database import get_config, set_config
 
 DEFAULTS = {
     # V: the highest-scoring vulnerability flag counts. A household with no flag scores "other".
-    "vulnerability": {"bedridden": 5, "disabled": 4, "infant": 4, "elderly_alone": 3,
-                      "chronic_illness": 2, "other": 1},
+    "vulnerability": {"bedridden": 5, "oxygen_dependent": 5, "disabled": 4, "infant": 4, "pregnant": 4,
+                      "dementia": 4, "elderly_alone": 3, "sensory_impaired": 3, "chronic_illness": 2, "other": 1},
     # R: how dangerous the ward is right now.
     "risk": {"NORMAL": 1, "WATCH": 2, "CRITICAL": 4},
     # T = 1 + per_hour * min(silent_hours, cap_hours)
