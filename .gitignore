@@ -1,0 +1,26 @@
+# Database and backups (live data stays on the hub)
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and real phone numbers (never commit)
+.env
+config/local.*
+
+# Large map files (GitHub rejects files over 100 MB)
+*.mbtiles
+*.pmtiles
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
