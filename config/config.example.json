@@ -1,5 +1,7 @@
 {
   "sms_backend": "gateway",
+  "sms_daily_limit": 70,
+  "broadcast_message": "RakshaGrid: Reply 1 if SAFE, 2 if you need HELP.",
   "gateway_url": "http://127.0.0.1:18080",
   "gateway_username": "<from the gateway app's Home tab>",
   "gateway_password": "<from the gateway app's Home tab>",

@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS households (
     last_alert_at         TEXT,
     last_delivered_at     TEXT,
     last_reply_at         TEXT,
+    last_reply_type       TEXT,                             -- SAFE | HELP | WATER (the resident's latest meaningful reply)
+    last_reply_note       TEXT,                             -- free text after HELP
+    water_level           INTEGER,                          -- 1 ankle, 2 knee, 3 waist or more
+    buddy_verdict         TEXT,                             -- CHECKED_SAFE | NEED_VOLUNTEER
     is_simulated          INTEGER NOT NULL DEFAULT 1,
     token                 TEXT UNIQUE                       -- per-person page link
 );

@@ -25,6 +25,8 @@ class Settings:
     default_country_code: str = "+91"
     # Hard stop on real SMS parts sent in any rolling 24 h (the SIM plan allows 100/day).
     sms_daily_limit: int = 80
+    # The one fixed text the "send to all real phones" button sends on every click.
+    broadcast_message: str = "RakshaGrid: Reply 1 if SAFE, 2 if you need HELP."
 
     # Android "SMS Gateway" app, Local Server mode (reached over the adb USB tunnel).
     gateway_url: str = "http://127.0.0.1:18080"
@@ -41,7 +43,7 @@ class Settings:
 
 
 _KEYS = {
-    "sms_backend", "sms_daily_limit", "default_country_code", "gateway_url", "gateway_username",
+    "sms_backend", "sms_daily_limit", "broadcast_message", "default_country_code", "gateway_url", "gateway_username",
     "gateway_password", "gateway_signing_key", "gateway_timeout_s", "webhook_url",
     "real_phones",
 }

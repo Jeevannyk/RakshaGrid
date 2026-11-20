@@ -27,12 +27,22 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+# Columns added after the first release: table -> [(column, definition)].
+ADDED_COLUMNS = {
+    "messages": [("segments", "INTEGER NOT NULL DEFAULT 1")],
+    "households": [("last_reply_type", "TEXT"), ("last_reply_note", "TEXT"),
+                   ("water_level", "INTEGER"), ("buddy_verdict", "TEXT")],
+}
+
+
 def _add_missing_columns(conn: sqlite3.Connection) -> None:
     """CREATE TABLE IF NOT EXISTS never changes a table that already exists, so a database made by an
     older version of the hub would miss columns added later. Add them here, keeping every row."""
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(messages)")}
-    if "segments" not in columns:
-        conn.execute("ALTER TABLE messages ADD COLUMN segments INTEGER NOT NULL DEFAULT 1")
+    for table, columns in ADDED_COLUMNS.items():
+        have = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
 
 def get_config(conn: sqlite3.Connection, key: str, default: str | None = None) -> str | None:

@@ -6,6 +6,7 @@ const RakshaMap = (() => {
   let ready = false;
   let pending = null;
   let households = [], volunteers = [];
+  let rankById = {}, scoreById = {};
 
   function buildStyle() {
     const flavor = basemaps.namedFlavor("light");
@@ -36,12 +37,18 @@ const RakshaMap = (() => {
   function hhFeatures() {
     return featureCollection(
       households.map((h) => ({ coords: [h.lon, h.lat], row: h })),
-      (h) => ({
-        id: h.id, name: h.name, ward: h.ward_id, status: h.status, age: h.age || "",
-        flags: h.vulnerability_flags.join(", "),
-        severity: h.vulnerability_flags.includes("bedridden") ? 2 : h.vulnerability_flags.length ? 1 : 0,
-        real: h.is_simulated ? 0 : 1,
-      }),
+      (h) => {
+        const rank = rankById[h.id] || 0;
+        return {
+          id: h.id, name: h.name, ward: h.ward_id, status: h.status, age: h.age || "",
+          flags: h.vulnerability_flags.join(", "),
+          severity: h.vulnerability_flags.includes("bedridden") ? 2 : h.vulnerability_flags.length ? 1 : 0,
+          real: h.is_simulated ? 0 : 1,
+          rank, score: scoreById[h.id] || 0,
+          top: rank > 0 && rank <= 5 ? 1 : 0,                 // the five most urgent households are drawn larger
+          rankLabel: rank > 0 && rank <= 8 ? "#" + rank : "",
+        };
+      },
     );
   }
 
@@ -60,10 +67,22 @@ const RakshaMap = (() => {
       id: "households", type: "circle", source: "households",
       paint: {
         "circle-color": ["match", ["get", "severity"], 2, "#c0392b", 1, "#e67e22", "#2c7be5"],
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3, 13, 6, 17, 10],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+          8, ["case", ["==", ["get", "top"], 1], 5, 3],
+          13, ["case", ["==", ["get", "top"], 1], 9, 6],
+          17, ["case", ["==", ["get", "top"], 1], 14, 10]],
         "circle-stroke-color": ["case", ["==", ["get", "real"], 1], "#111111", "#ffffff"],
         "circle-stroke-width": ["case", ["==", ["get", "real"], 1], 3, 1.5],
       },
+    });
+    map.addLayer({
+      id: "households-rank", type: "symbol", source: "households", minzoom: 9,
+      filter: ["!=", ["get", "rankLabel"], ""],
+      layout: {
+        "text-field": ["get", "rankLabel"], "text-font": ["Noto Sans Medium"], "text-size": 13,
+        "text-offset": [0, -1.3], "text-anchor": "bottom", "text-allow-overlap": true,
+      },
+      paint: { "text-color": "#8e1b10", "text-halo-color": "#ffffff", "text-halo-width": 2 },
     });
     map.addLayer({
       id: "households-label", type: "symbol", source: "households", minzoom: 14.5,
@@ -99,7 +118,8 @@ const RakshaMap = (() => {
     const line = document.createElement("div");
     line.textContent = layer === "volunteers"
       ? `Volunteer${p.real ? " - real phone" : " - simulated"}`
-      : `${p.ward}${p.age ? ", age " + p.age : ""}${p.flags ? " - " + p.flags : ""}${p.real ? " - real phone" : ""}`;
+      : `${p.rank ? "#" + p.rank + " (score " + p.score + ") - " : ""}${p.ward}${p.age ? ", age " + p.age : ""}` +
+        `${p.flags ? " - " + p.flags : ""}${p.real ? " - real phone" : ""}`;
     box.append(title, line);
     new maplibregl.Popup({ closeButton: true }).setLngLat(lngLat).setDOMContent(box).addTo(map);
   }
@@ -123,6 +143,13 @@ const RakshaMap = (() => {
     map.getSource("volunteers").setData(volFeatures());
   }
 
+  /* Called with the ranked queue: marks the most urgent households and numbers them on the map. */
+  function setQueue(queue) {
+    rankById = {}; scoreById = {};
+    for (const q of queue) { rankById[q.id] = q.rank; scoreById[q.id] = q.score; }
+    if (ready) map.getSource("households").setData(hhFeatures());
+  }
+
   function showIndia() { map.flyTo({ center: [82.5, 22.5], zoom: 3.6, duration: 1500 }); }
 
   function showWards() {
@@ -135,5 +162,5 @@ const RakshaMap = (() => {
     ready ? run() : (pending = run);
   }
 
-  return { init, setData, showIndia, showWards };
+  return { init, setData, setQueue, showIndia, showWards };
 })();

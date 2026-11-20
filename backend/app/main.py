@@ -5,7 +5,9 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import replies
 from .api.routes import router
+from .api.triage import router as triage_router
 from .config import Settings, load_settings
 from .db.database import connect, init_schema, set_config
 from .db.seed import seed_if_empty, sync_real_phones
@@ -31,6 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="RakshaGrid hub", lifespan=lifespan)
     app.state.settings = settings
     app.include_router(router)
+    app.include_router(triage_router)
+    replies.install()                       # incoming messages now update the registry and the ranking
 
     if settings.web_dir.exists():
         app.mount("/web", StaticFiles(directory=settings.web_dir, html=True), name="web")

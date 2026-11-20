@@ -45,6 +45,31 @@ main { flex: 1; display: grid; grid-template-columns: 1fr 360px; min-height: 0; 
 #log .status.failed { color: var(--bad); }
 #log .body { white-space: pre-wrap; word-break: break-word; }
 form { display: flex; flex-direction: column; gap: 6px; }
+.hint { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+
+#side h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+button.link { border: 0; background: none; color: var(--accent); padding: 2px 0; font-size: 13px; }
+details { margin: 12px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+details > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
+details .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+details .lbl, details label { font-size: 13px; color: var(--muted); }
+select { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+#queue { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow-y: auto; }
+#queue li { border-bottom: 1px solid var(--line); padding: 6px 4px; cursor: pointer; }
+#queue li:hover { background: #f4f7fc; }
+#queue li.open { background: #eef4fd; }
+#queue .top { display: flex; gap: 8px; align-items: baseline; }
+#queue .rank { font-weight: 700; min-width: 2.2em; color: var(--bad); }
+#queue .name { font-weight: 600; flex: 1; }
+#queue .score { color: var(--muted); font-variant-numeric: tabular-nums; }
+#queue .reason { color: var(--muted); font-size: 12.5px; margin-left: 2.2em; }
+#queue .tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #eceff3; color: var(--muted); }
+#queue .tag.help { background: #fbe5e2; color: var(--bad); }
+#queue .tag.safe { background: #e3f4e8; color: var(--ok); }
+#queue .actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px 2.2em; }
+#queue .actions button { padding: 3px 9px; font-size: 12.5px; }
 #form-msg { min-height: 1.4em; color: var(--muted); }
 #form-msg.bad { color: var(--bad); }
 

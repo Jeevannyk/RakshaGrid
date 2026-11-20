@@ -3,6 +3,8 @@
 *.sqlite
 *.sqlite3
 *.db-journal
+*.db-wal
+*.db-shm
 backups/
 
 # Python

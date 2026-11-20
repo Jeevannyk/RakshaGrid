@@ -164,7 +164,7 @@ def handle_incoming(conn: sqlite3.Connection, number: str, text: str,
     message = get_message(conn, msg_id)
     for hook in INCOMING_HOOKS:
         hook(conn, message)
-    return message
+    return get_message(conn, msg_id)              # re-read: the parser has filled in parsed_type by now
 
 
 def claim_event(conn: sqlite3.Connection, envelope_id: str | None) -> bool:

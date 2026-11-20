@@ -11,6 +11,7 @@ from ..config import Settings
 from ..db.database import audit, connect, now_iso, set_config
 from ..sms import service
 from ..sms.gateway import signature_ok
+from ..sms.segments import count_segments
 
 router = APIRouter()
 
@@ -104,6 +105,33 @@ class SendIn(BaseModel):
 def send(body: SendIn, conn: sqlite3.Connection = Depends(get_conn), settings: Settings = Depends(get_settings)):
     """Manual send (link testing and the coordinator's own messages)."""
     return service.send_sms(conn, settings, body.to, body.text, role=None)
+
+
+def real_recipients(conn: sqlite3.Connection) -> list[dict]:
+    """The people whose phones are real (set in config/local.json real_phones)."""
+    out = [{"id": r["id"], "name": r["name"], "phone": r["phone"], "kind": "household"}
+           for r in conn.execute("SELECT id, name, phone FROM households WHERE is_simulated = 0")]
+    out += [{"id": r["id"], "name": r["name"], "phone": r["phone"], "kind": "volunteer"}
+            for r in conn.execute("SELECT id, name, phone FROM volunteers WHERE is_simulated = 0")]
+    return out
+
+
+@router.get("/api/real-recipients")
+def real_recipients_info(conn: sqlite3.Connection = Depends(get_conn), settings: Settings = Depends(get_settings)):
+    """What the 'send to all real phones' button would do, so the page can show it before anyone clicks."""
+    recipients = real_recipients(conn)
+    parts = count_segments(settings.broadcast_message)
+    return {"message": settings.broadcast_message, "recipients": recipients,
+            "sms_parts_needed": parts * len(recipients)}
+
+
+@router.post("/api/sms/send-real")
+def send_to_real_phones(conn: sqlite3.Connection = Depends(get_conn), settings: Settings = Depends(get_settings)):
+    """The saved broadcast_message (from config/local.json) to every real phone. Each send obeys the daily cap."""
+    recipients = real_recipients(conn)
+    if not recipients:
+        raise HTTPException(400, "no real phones configured: fill in real_phones in config/local.json")
+    return [service.send_sms(conn, settings, r["phone"], settings.broadcast_message) for r in recipients]
 
 
 class IncomingIn(BaseModel):

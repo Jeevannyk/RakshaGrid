@@ -16,6 +16,7 @@
     <span class="chip" id="chip-last">Last real SMS: none</span>
     <span class="chip" id="chip-quota" title="Real SMS parts sent in the last 24 hours versus the hub's hard limit">SMS used: ...</span>
     <span class="chip" id="chip-map">Map: ...</span>
+    <span class="chip" id="chip-clock" title="Hub clock. Silence is measured on this clock.">Clock: ...</span>
     <span class="spacer"></span>
     <button id="btn-backend" type="button">Switch backend</button>
   </header>
@@ -33,26 +34,68 @@
         <span><i class="dot" style="background:#2c7be5"></i>no flag</span>
         <span><i class="dot vol"></i>volunteer</span>
         <span><i class="dot ring"></i>real phone</span>
+        <span>#n = rank</span>
       </div>
     </section>
 
     <aside id="side">
+      <h2>Ranked queue <small id="queue-hint"></small></h2>
+      <ol id="queue"></ol>
+      <button id="btn-queue-all" type="button" class="link">Show all</button>
+
+      <details id="sim" open>
+        <summary>Simulator (no SMS is sent)</summary>
+        <div class="row">
+          <label for="sim-ward">Ward</label>
+          <select id="sim-ward"></select>
+        </div>
+        <div class="row">
+          <button type="button" data-ward-state="NORMAL">Normal</button>
+          <button type="button" data-ward-state="WATCH">Watch</button>
+          <button type="button" data-ward-state="CRITICAL">Critical</button>
+          <button type="button" id="btn-sim-alert" title="Marks the ward's households as alerted now. Sends nothing.">Alert ward (virtual)</button>
+        </div>
+        <div class="row">
+          <span class="lbl">Clock</span>
+          <button type="button" data-scale="1">x1</button>
+          <button type="button" data-scale="30">x30</button>
+          <button type="button" data-scale="120">x120</button>
+          <button type="button" data-advance="1">+1 h</button>
+          <button type="button" data-advance="2">+2 h</button>
+        </div>
+        <div class="row">
+          <button type="button" id="btn-sim-reset">Reset scenario</button>
+        </div>
+        <p class="hint">Click a row in the queue to reply for that household.</p>
+      </details>
+
       <h2>Message log</h2>
       <ul id="log"></ul>
 
-      <h2>Send a test SMS</h2>
-      <form id="form-send">
-        <input id="send-to" placeholder="Phone number" required>
-        <input id="send-text" placeholder="Message" required>
-        <button type="submit">Send</button>
-      </form>
+      <details id="sms-tools">
+        <summary>SMS tools (real SMS if the backend is REAL)</summary>
 
-      <h2>Virtual handset reply</h2>
-      <form id="form-sim">
-        <input id="sim-from" placeholder="Number (e.g. +910000000005)" required>
-        <input id="sim-text" placeholder="1 / 2 / 3 / HELP" required>
-        <button type="submit">Reply</button>
-      </form>
+        <h2>Send a test SMS</h2>
+        <form id="form-send">
+          <input id="send-to" placeholder="Phone number" required>
+          <input id="send-text" placeholder="Message" required>
+          <button type="submit">Send</button>
+        </form>
+
+        <h2>Send to all real phones</h2>
+        <p id="real-list" class="hint">Loading...</p>
+        <p id="real-msg" class="hint"></p>
+        <form id="form-real">
+          <button type="submit" id="btn-real">Send saved message to all real phones</button>
+        </form>
+
+        <h2>Virtual handset reply</h2>
+        <form id="form-sim">
+          <input id="sim-from" placeholder="Number (e.g. +910000000005)" required>
+          <input id="sim-text" placeholder="1 / 2 / 3 / HELP" required>
+          <button type="submit">Reply</button>
+        </form>
+      </details>
       <p id="form-msg" role="status"></p>
     </aside>
   </main>

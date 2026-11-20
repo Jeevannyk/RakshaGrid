@@ -1,0 +1,109 @@
+"""The ranking: score = V x R x T x reply factor, with a plain-English reason on every row.
+
+Pure functions (no database), so the scoring can be read and tested on its own.
+Safety rule: the score never *needs* a reply, and nothing here removes anyone from the list.
+Escalation is automatic; only a person can take a household off the list.
+"""
+from datetime import datetime
+
+WATER_WORDS = {1: "ankle-deep", 2: "knee-deep", 3: "waist-deep or more"}
+
+
+def _hours(since_iso: str | None, now: datetime) -> float:
+    if not since_iso:
+        return 0.0
+    return max(0.0, (now - datetime.fromisoformat(since_iso)).total_seconds() / 3600)
+
+
+def top_flag(flags: list[str], weights: dict) -> tuple[str | None, int]:
+    """(flag name, V) of the most serious vulnerability flag, or (None, the 'other' value)."""
+    table = weights["vulnerability"]
+    known = [f for f in flags if f in table]
+    if not known:
+        return None, table["other"]
+    best = max(known, key=lambda f: table[f])
+    return best, table[best]
+
+
+def silent_hours(h: dict, now: datetime, weights: dict) -> float:
+    """How long the household has gone without a sign of life since the alert reached it.
+
+    Starts at delivery, not at send. A SAFE reply resets the clock; HELP and WATER mean the person
+    is in contact, so they are not 'silent'.
+    """
+    reply = h.get("last_reply_type")
+    if reply is None:
+        return _hours(h.get("last_delivered_at"), now) if h.get("status") in ("ALERTED", "SILENT") else 0.0
+    if reply == "SAFE":
+        since_reply = _hours(h.get("last_reply_at"), now)
+        return since_reply if since_reply >= weights["safe_recheck_hours"] else 0.0
+    return 0.0
+
+
+def reply_factor(h: dict, weights: dict, now: datetime) -> tuple[float, str | None]:
+    """(multiplier, reason text) from the resident's reply and the buddy's verdict."""
+    table = weights["reply"]
+    reply = h.get("last_reply_type")
+    verdict = h.get("buddy_verdict")
+    factor, text = 1.0, None
+
+    if reply == "HELP":
+        factor, text = table["HELP"], "HELP"
+    elif reply == "WATER":
+        level = h.get("water_level")
+        factor, text = table["WATER"], "water at home" + (f" ({WATER_WORDS[level]})" if level in WATER_WORDS else "")
+    elif reply == "SAFE":
+        if _hours(h.get("last_reply_at"), now) < weights["safe_recheck_hours"]:
+            factor, text = table["SAFE"], "replied safe"
+        else:
+            text = "safe reply is old, re-check due"
+
+    # The buddy can raise the score. A buddy's 'checked safe' only lowers it when the resident has not
+    # asked for help: an explicit HELP is never undone by someone else.
+    if verdict == "NEED_VOLUNTEER":
+        factor *= table["NEED_VOLUNTEER"]
+        text = (text + " + " if text else "") + "buddy: needs volunteer"
+    elif verdict == "CHECKED_SAFE" and reply not in ("HELP", "WATER"):
+        factor *= table["CHECKED_SAFE"]
+        text = (text + " + " if text else "") + "buddy: checked safe"
+    return factor, text
+
+
+def _duration(hours: float) -> str:
+    if hours < 1:
+        return f"{round(hours * 60)} min"
+    return f"{hours:.1f}".rstrip("0").rstrip(".") + " h"
+
+
+def score_household(h: dict, ward_state: str, now: datetime, weights: dict) -> dict:
+    flag, v = top_flag(h["vulnerability_flags"], weights)
+    r = weights["risk"].get(ward_state, weights["risk"]["NORMAL"])
+    silent = silent_hours(h, now, weights)
+    s = weights["silence"]
+    t = 1 + s["per_hour"] * min(silent, s["cap_hours"])
+    factor, reply_text = reply_factor(h, weights, now)
+
+    parts = []
+    if reply_text:
+        parts.append(reply_text)
+    if flag:
+        parts.append(flag.replace("_", " "))
+    if ward_state != "NORMAL":
+        parts.append(ward_state.capitalize())
+    if silent >= 1 / 12:                                # five minutes or more
+        parts.append(f"silent {_duration(silent)}")
+
+    return {
+        "score": round(v * r * t * factor, 2),
+        "reason": " · ".join(parts) if parts else "registered household",
+        "factors": {"V": v, "R": r, "T": round(t, 2), "reply": round(factor, 2)},
+        "silent_hours": round(silent, 2),
+    }
+
+
+def rank(rows: list[dict]) -> list[dict]:
+    """Sort scored rows: higher score first; ties go to the more vulnerable, then the longer silence."""
+    ordered = sorted(rows, key=lambda x: (-x["score"], -x["factors"]["V"], -x["silent_hours"], x["id"]))
+    for i, row in enumerate(ordered, start=1):
+        row["rank"] = i
+    return ordered
